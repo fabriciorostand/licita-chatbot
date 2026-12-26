@@ -12,14 +12,16 @@ public class PageSplitter {
 
     private static final int MAX_CHARACTERS = 500;
 
-    private static final Pattern LINE = Pattern.compile(".{1," + MAX_CHARACTERS + "}");
-
     public List<String> split(String page) {
+        return split(page, MAX_CHARACTERS);
+    }
+
+    public List<String> split(String page, int maxCharacters) {
         List<String> chunks = new ArrayList<>();
         StringBuilder chunk = new StringBuilder();
 
-        for (String line : linesOf(page)) {
-            if (!chunk.isEmpty() && chunk.length() + line.length() >= MAX_CHARACTERS) {
+        for (String line : linesOf(page, maxCharacters)) {
+            if (!chunk.isEmpty() && chunk.length() + line.length() >= maxCharacters) {
                 chunks.add(chunk.toString());
                 chunk.setLength(0);
             }
@@ -34,8 +36,9 @@ public class PageSplitter {
         return chunks;
     }
 
-    private List<String> linesOf(String page) {
-        return LINE.matcher(page)
+    private List<String> linesOf(String page, int maxCharacters) {
+        return Pattern.compile(".{1," + maxCharacters + "}")
+                .matcher(page)
                 .results()
                 .map(MatchResult::group)
                 .filter(line -> !line.isBlank())

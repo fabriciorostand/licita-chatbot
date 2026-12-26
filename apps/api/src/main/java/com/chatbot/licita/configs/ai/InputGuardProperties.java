@@ -11,7 +11,8 @@ public record InputGuardProperties(
         String model,
         String revision,
         Path directory,
-        double blockingRisk
+        double blockingRisk,
+        double fileBlockingRisk
 
 ) {
 

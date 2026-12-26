@@ -5,27 +5,35 @@ import com.chatbot.licita.domains.bidding.BiddingService;
 import com.chatbot.licita.domains.costsheet.CostSheetFile;
 import com.chatbot.licita.domains.costsheet.CostSheetReader;
 import com.chatbot.licita.domains.costsheet.CostSheetService;
+import com.chatbot.licita.domains.guard.PageGuard;
 import com.chatbot.licita.domains.uploadedfile.chunk.FileChunkIndex;
 import com.chatbot.licita.domains.uploadedfile.dtos.UploadedFileResponse;
 import com.chatbot.licita.domains.uploadedfile.identification.FileIdentifier;
 import com.chatbot.licita.domains.uploadedfile.identification.IdentifiedFile;
 import com.chatbot.licita.domains.uploadedfile.identification.TermsMatcher;
+import com.chatbot.licita.exceptions.SuspiciousPdfException;
 import com.chatbot.licita.mappers.UploadedFileMapper;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.util.LinkedHashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UploadedFileService {
@@ -33,6 +41,7 @@ public class UploadedFileService {
     private final UploadedFileRepository uploadedFileRepository;
     private final UploadedFileMapper uploadedFileMapper;
     private final PdfReader pdfReader;
+    private final PageGuard pageGuard;
     private final FileIdentifier fileIdentifier;
     private final BiddingService biddingService;
     private final TermsMatcher termsMatcher;
@@ -46,18 +55,39 @@ public class UploadedFileService {
     public UploadedFileResponse upload(String name, byte[] content) {
         String contentHash = DigestUtils.sha256Hex(content);
 
-        UploadedFileEntity uploadedFile = uploadedFileRepository.findByContentHash(contentHash)
-                .orElseGet(() -> read(name, contentHash, content));
+        return uploadedFileRepository.findByContentHash(contentHash)
+                .map(this::prepare)
+                .orElseGet(() -> receive(name, contentHash, content));
+    }
 
-        if (uploadedFile.getType() == null) {
-            identify(uploadedFile);
-        }
+    private UploadedFileResponse receive(String name, String contentHash, byte[] content) {
+        UploadedFileEntity uploadedFile = read(name, contentHash, content);
+        CompletableFuture<Optional<Integer>> suspiciousPage = pageGuard.findSuspiciousPage(contentsOf(uploadedFile));
+        UploadedFileResponse response = prepare(uploadedFile);
 
+        suspiciousPage.join()
+                .ifPresent(page -> reject(name, page));
+
+        return response;
+    }
+
+    private void reject(String name, int page) {
+        log.warn("PDF {} rejected: page {} looks like a prompt injection", name, page);
+
+        throw new SuspiciousPdfException("O PDF parece trazer instruções para o assistente");
+    }
+
+    private UploadedFileResponse prepare(UploadedFileEntity uploadedFile) {
+        CompletableFuture<Optional<IdentifiedFile>> identification = identify(uploadedFile);
         UploadedFileEntity savedFile = uploadedFileRepository.saveAndFlush(uploadedFile);
 
         if (!savedFile.isCostSheet()) {
             fileChunkIndex.addIfMissing(savedFile);
         }
+
+        Mono.fromFuture(identification)
+                .block()
+                .ifPresent(identified -> classify(savedFile, identified));
 
         return uploadedFileMapper.toResponse(savedFile);
     }
@@ -150,10 +180,14 @@ public class UploadedFileService {
             return costSheetService.describe(uploadedFile);
         }
 
+        return String.join("\n", contentsOf(uploadedFile));
+    }
+
+    private List<String> contentsOf(UploadedFileEntity uploadedFile) {
         return uploadedFile.getPages()
                 .stream()
                 .map(UploadedFilePageEntity::getContent)
-                .collect(Collectors.joining("\n"));
+                .toList();
     }
 
     private UploadedFileEntity read(String name, String contentHash, byte[] content) {
@@ -195,14 +229,16 @@ public class UploadedFileService {
         return uploadedFile;
     }
 
-    private void identify(UploadedFileEntity uploadedFile) {
-        List<String> pages = uploadedFile.getPages()
-                .stream()
-                .map(UploadedFilePageEntity::getContent)
-                .toList();
+    private CompletableFuture<Optional<IdentifiedFile>> identify(UploadedFileEntity uploadedFile) {
+        if (uploadedFile.getType() != null) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
 
-        fileIdentifier.identify(pages)
-                .ifPresent(identified -> classify(uploadedFile, identified));
+        List<String> pages = contentsOf(uploadedFile);
+
+        return Mono.fromCallable(() -> fileIdentifier.identify(pages))
+                .subscribeOn(Schedulers.boundedElastic())
+                .toFuture();
     }
 
     private void classify(UploadedFileEntity uploadedFile, IdentifiedFile identified) {

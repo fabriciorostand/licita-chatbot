@@ -25,6 +25,10 @@ public class InputGuard {
         return injectionRisk(message) >= properties.blockingRisk();
     }
 
+    public boolean blocksInFile(String passage) {
+        return injectionRisk(passage) >= properties.fileBlockingRisk();
+    }
+
     @SneakyThrows(OrtException.class)
     public double injectionRisk(String message) {
         Encoding encoding = inputGuardTokenizer.encode(message);

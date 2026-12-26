@@ -9,6 +9,7 @@ import com.chatbot.licita.exceptions.GlobalHandler;
 import com.chatbot.licita.exceptions.InvalidCostSheetException;
 import com.chatbot.licita.exceptions.InvalidPdfException;
 import com.chatbot.licita.exceptions.PdfWithoutTextException;
+import com.chatbot.licita.exceptions.SuspiciousPdfException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -83,6 +85,15 @@ class UploadedFileControllerTest {
 
         mockMvc.perform(multipart("/api/files").file(file))
                 .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void rejectsSuspiciousPdfWithoutTellingWhy() throws Exception {
+        when(uploadedFileService.upload(any(), any())).thenThrow(new SuspiciousPdfException("suspeito"));
+
+        mockMvc.perform(multipart("/api/files").file(file))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(""));
     }
 
 }

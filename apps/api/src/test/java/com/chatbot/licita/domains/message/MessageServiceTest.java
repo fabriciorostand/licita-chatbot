@@ -12,6 +12,7 @@ import com.chatbot.licita.domains.chat.ChatService;
 import com.chatbot.licita.domains.costsheet.CostSheetReader;
 import com.chatbot.licita.domains.costsheet.CostSheetService;
 import com.chatbot.licita.domains.guard.InputGuard;
+import com.chatbot.licita.domains.guard.PageGuard;
 import com.chatbot.licita.domains.message.dtos.FirstMessageResult;
 import com.chatbot.licita.domains.message.dtos.MessageFileResponse;
 import com.chatbot.licita.domains.message.dtos.MessageHistoryResponse;
@@ -27,6 +28,7 @@ import com.chatbot.licita.domains.uploadedfile.UploadedFileType;
 import com.chatbot.licita.domains.uploadedfile.chunk.FileChunkIndex;
 import com.chatbot.licita.domains.uploadedfile.chunk.PageCitations;
 import com.chatbot.licita.domains.uploadedfile.chunk.PageReference;
+import com.chatbot.licita.domains.uploadedfile.chunk.PageSplitter;
 import com.chatbot.licita.domains.uploadedfile.identification.FileIdentifier;
 import com.chatbot.licita.domains.uploadedfile.identification.TermsMatcher;
 import com.chatbot.licita.evals.EvalDatabase;
@@ -89,7 +91,7 @@ import static org.mockito.Mockito.when;
         MessageService.class, MessageMapperImpl.class,
         ChatService.class, ChatMapperImpl.class, ChatRequestObservation.class,
         UploadedFileService.class, UploadedFileMapperImpl.class, BiddingMapperImpl.class,
-        PdfReader.class, SignatureDate.class,
+        PdfReader.class, PageGuard.class, PageSplitter.class, SignatureDate.class,
         AnswerSources.class, LegalReferences.class, CitationParser.class, PageCitations.class
 })
 class MessageServiceTest {
