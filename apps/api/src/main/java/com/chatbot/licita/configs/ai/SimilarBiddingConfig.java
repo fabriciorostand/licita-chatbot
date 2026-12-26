@@ -12,7 +12,7 @@ import org.springframework.core.io.Resource;
 @Configuration
 public class SimilarBiddingConfig {
 
-    @Value("classpath:ai/prompts/similar-bidding-choice.st")
+    @Value("classpath:ai/prompts/search/similar-bidding-choice.st")
     private Resource similarBiddingChoicePrompt;
 
     @Bean

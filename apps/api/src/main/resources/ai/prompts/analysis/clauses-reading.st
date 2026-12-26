@@ -9,6 +9,7 @@ comuns que não geram custo nem risco, como a vigência do contrato, manter as c
 habilitação, cumprir leis, códigos de conduta e normas do órgão, ou pagar tributos e encargos.
 
 Cada página dos arquivos começa com a sua identificação entre colchetes, por exemplo: [edital, p. 12].
+{readingMaterial}
 
 Coloque cada cláusula em um destes temas:
 - PENALTIES: multas e sanções (advertência, multa de mora, multa por inexecução, multa

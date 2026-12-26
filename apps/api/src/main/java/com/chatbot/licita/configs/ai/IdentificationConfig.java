@@ -12,19 +12,19 @@ import org.springframework.core.io.Resource;
 @Configuration
 public class IdentificationConfig {
 
-    @Value("classpath:ai/prompts/document-start.st")
+    @Value("classpath:ai/prompts/identification/document-start.st")
     private Resource documentStartPrompt;
 
-    @Value("classpath:ai/prompts/bidding-details.st")
+    @Value("classpath:ai/prompts/identification/bidding-details.st")
     private Resource biddingDetailsPrompt;
 
-    @Value("classpath:ai/prompts/estimated-value.st")
+    @Value("classpath:ai/prompts/identification/estimated-value.st")
     private Resource estimatedValuePrompt;
 
-    @Value("classpath:ai/prompts/same-agency.st")
+    @Value("classpath:ai/prompts/identification/same-agency.st")
     private Resource sameAgencyPrompt;
 
-    @Value("classpath:ai/prompts/terms-notice.st")
+    @Value("classpath:ai/prompts/identification/terms-notice.st")
     private Resource termsNoticePrompt;
 
     @Bean

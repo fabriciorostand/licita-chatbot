@@ -18,13 +18,13 @@ import org.springframework.core.io.Resource;
 @EnableConfigurationProperties({LlmCallProperties.class, RetrievalProperties.class, FileExcerptProperties.class})
 public class AiConfig {
 
-    @Value("classpath:ai/prompts/title-prompt.st")
+    @Value("classpath:ai/prompts/assistant/title-prompt.st")
     private Resource titlePrompt;
 
     @Value("${rag.query-expansion-prompt}")
     private Resource queryExpansionPrompt;
 
-    @Value("classpath:ai/prompts/reference-extraction.st")
+    @Value("classpath:ai/prompts/search/reference-extraction.st")
     private Resource referenceExtractionPrompt;
 
     @Bean

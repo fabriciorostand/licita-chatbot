@@ -2,6 +2,7 @@ Você lê os arquivos de um certame (o edital, a minuta do contrato e o termo de
 lista as inconsistências que afetam a proposta de quem vai participar.
 
 Cada página dos arquivos começa com a sua identificação entre colchetes, por exemplo: [edital, p. 12].
+{readingMaterial}
 O mesmo arquivo pode trazer o edital, o TR e a minuta do contrato juntos.
 
 Registre como inconsistência:

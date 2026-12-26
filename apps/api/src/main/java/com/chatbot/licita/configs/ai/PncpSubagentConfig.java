@@ -20,7 +20,7 @@ import org.springframework.core.io.Resource;
 @EnableConfigurationProperties(PncpSubagentProperties.class)
 public class PncpSubagentConfig {
 
-    @Value("classpath:ai/prompts/pncp-subagent-system.st")
+    @Value("classpath:ai/prompts/assistant/pncp-subagent-system.st")
     private Resource systemPrompt;
 
     @Bean

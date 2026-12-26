@@ -12,7 +12,7 @@ import org.springframework.core.io.Resource;
 @Configuration
 public class ChallengeConfig {
 
-    @Value("classpath:ai/prompts/challenge-deadline.st")
+    @Value("classpath:ai/prompts/analysis/challenge-deadline.st")
     private Resource deadlinePrompt;
 
     @Bean

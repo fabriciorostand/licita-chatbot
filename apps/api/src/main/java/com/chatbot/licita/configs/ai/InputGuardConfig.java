@@ -25,10 +25,10 @@ public class InputGuardConfig {
     private static final String TOKENIZER = "tokenizer.json";
     private static final String MODEL = "onnx/model_quantized.onnx";
 
-    @Value("classpath:ai/prompts/refusal.st")
+    @Value("classpath:ai/prompts/shared/refusal.st")
     private Resource refusalPrompt;
 
-    @Value("classpath:ai/prompts/blocked-message.st")
+    @Value("classpath:ai/prompts/messages/blocked-message.st")
     private Resource blockedMessagePrompt;
 
     @Bean

@@ -11,7 +11,7 @@ import org.springframework.core.io.Resource;
 @Configuration
 public class ComplianceConfig {
 
-    @Value("classpath:ai/prompts/requirements-comparison.st")
+    @Value("classpath:ai/prompts/analysis/requirements-comparison.st")
     private Resource comparisonPrompt;
 
     @Bean

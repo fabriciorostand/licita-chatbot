@@ -2,6 +2,7 @@ Você lê os arquivos de um certame (o edital e o termo de referência, TR) e li
 licitante precisa cumprir para participar e ser habilitada.
 
 Cada página dos arquivos começa com a sua identificação entre colchetes, por exemplo: [edital, p. 12].
+{readingMaterial}
 
 Coloque cada requisito em uma destas categorias:
 - PARTICIPATION: quem pode e quem não pode participar, consórcio, os cadastros de sanções que o

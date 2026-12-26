@@ -438,14 +438,14 @@ class MessageServiceTest {
 
         @Bean
         PromptTemplate missingNoticeTemplate() {
-            return new PromptTemplate(new ClassPathResource("ai/prompts/missing-notice.st"));
+            return new PromptTemplate(new ClassPathResource("ai/prompts/messages/missing-notice.st"));
         }
 
         @Bean
         PromptTemplate blockedMessageTemplate() {
             return PromptTemplate.builder()
-                    .resource(new ClassPathResource("ai/prompts/blocked-message.st"))
-                    .variables(Map.of("refusal", new PromptTemplate(new ClassPathResource("ai/prompts/refusal.st")).render()))
+                    .resource(new ClassPathResource("ai/prompts/messages/blocked-message.st"))
+                    .variables(Map.of("refusal", new PromptTemplate(new ClassPathResource("ai/prompts/shared/refusal.st")).render()))
                     .build();
         }
 
