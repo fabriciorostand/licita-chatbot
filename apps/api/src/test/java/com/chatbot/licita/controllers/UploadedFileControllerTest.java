@@ -8,6 +8,7 @@ import com.chatbot.licita.exceptions.FileIdentificationException;
 import com.chatbot.licita.exceptions.GlobalHandler;
 import com.chatbot.licita.exceptions.InvalidCostSheetException;
 import com.chatbot.licita.exceptions.InvalidPdfException;
+import com.chatbot.licita.exceptions.PdfTooLargeException;
 import com.chatbot.licita.exceptions.PdfWithoutTextException;
 import com.chatbot.licita.exceptions.SuspiciousFileException;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,14 @@ class UploadedFileControllerTest {
 
         mockMvc.perform(multipart("/api/files").file(file))
                 .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void rejectsPdfThatIsTooLarge() throws Exception {
+        when(uploadedFileService.upload(any(), any())).thenThrow(new PdfTooLargeException("grande demais"));
+
+        mockMvc.perform(multipart("/api/files").file(file))
+                .andExpect(status().isContentTooLarge());
     }
 
     @Test

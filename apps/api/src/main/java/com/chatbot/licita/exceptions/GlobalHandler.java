@@ -44,6 +44,13 @@ public class GlobalHandler {
                 .build();
     }
 
+    @ExceptionHandler(PdfTooLargeException.class)
+    public ResponseEntity<Void> handlePdfTooLarge() {
+        return ResponseEntity
+                .status(HttpStatus.CONTENT_TOO_LARGE)
+                .build();
+    }
+
     @ExceptionHandler(SuspiciousFileException.class)
     public ResponseEntity<Void> handleSuspiciousFile() {
         return ResponseEntity

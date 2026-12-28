@@ -1,12 +1,14 @@
 package com.chatbot.licita.domains.uploadedfile;
 
 import com.chatbot.licita.exceptions.InvalidPdfException;
+import com.chatbot.licita.exceptions.PdfTooLargeException;
 import com.chatbot.licita.exceptions.PdfWithoutTextException;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,6 +55,21 @@ class PdfReaderTest {
         byte[] scanned = TestPdf.withPages("", "");
 
         assertThatThrownBy(() -> pdfReader.read(scanned)).isInstanceOf(PdfWithoutTextException.class);
+    }
+
+    @Test
+    void rejectsPdfWithTooManyPages() throws IOException {
+        byte[] pages = TestPdf.withPages(Collections.nCopies(501, "Edital").toArray(String[]::new));
+
+        assertThatThrownBy(() -> pdfReader.read(pages)).isInstanceOf(PdfTooLargeException.class);
+    }
+
+    @Test
+    void rejectsPdfWithTooMuchText() throws IOException {
+        String half = "a".repeat(600_000);
+        byte[] text = TestPdf.withPages(half, half, "a");
+
+        assertThatThrownBy(() -> pdfReader.read(text)).isInstanceOf(PdfTooLargeException.class);
     }
 
     @Test

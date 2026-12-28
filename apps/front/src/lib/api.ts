@@ -117,7 +117,7 @@ export async function uploadFile(
   if (!response.ok) {
     const messagesByStatus: Record<number, string> = {
       403: 'Não foi possível aceitar este arquivo.',
-      413: 'O arquivo é maior que 20 MB.',
+      413: 'O arquivo é grande demais. O limite é de 20 MB e 500 páginas.',
       415: 'Este arquivo não é um PDF ou uma planilha (.xlsx) válida.',
       422: 'Este PDF não tem texto selecionável.',
     }

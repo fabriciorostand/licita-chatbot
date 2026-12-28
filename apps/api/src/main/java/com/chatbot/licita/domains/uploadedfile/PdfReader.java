@@ -1,11 +1,11 @@
 package com.chatbot.licita.domains.uploadedfile;
 
 import com.chatbot.licita.exceptions.InvalidPdfException;
+import com.chatbot.licita.exceptions.PdfTooLargeException;
 import com.chatbot.licita.exceptions.PdfWithoutTextException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -16,6 +16,9 @@ import java.util.List;
 
 @Component
 public class PdfReader {
+
+    private static final int MAX_PAGES = 500;
+    private static final int MAX_CHARACTERS = 1_200_000;
 
     public PdfDocument read(byte[] content) {
         PdfDocument document = load(content);
@@ -29,10 +32,15 @@ public class PdfReader {
 
     private PdfDocument load(byte[] content) {
         try (PDDocument document = Loader.loadPDF(content)) {
+            if (document.getNumberOfPages() > MAX_PAGES) {
+                throw new PdfTooLargeException("O PDF passou do limite de " + MAX_PAGES + " páginas");
+            }
+
+            LimitedTextStripper stripper = new LimitedTextStripper(MAX_CHARACTERS);
             List<PdfPage> pages = new ArrayList<>();
 
             for (int number = 1; number <= document.getNumberOfPages(); number++) {
-                pages.add(new PdfPage(number, textOf(document, number)));
+                pages.add(new PdfPage(number, stripper.textOf(document, number)));
             }
 
             return new PdfDocument(pages, createdAt(document.getDocumentInformation()));
@@ -45,15 +53,6 @@ public class PdfReader {
         Calendar date = information.getCreationDate() != null ? information.getCreationDate() : information.getModificationDate();
 
         return date == null ? null : date.toInstant();
-    }
-
-    private String textOf(PDDocument document, int pageNumber) throws IOException {
-        PDFTextStripper stripper = new PDFTextStripper();
-        stripper.setStartPage(pageNumber);
-        stripper.setEndPage(pageNumber);
-        stripper.setLineSeparator("\n");
-
-        return stripper.getText(document).strip();
     }
 
 }
