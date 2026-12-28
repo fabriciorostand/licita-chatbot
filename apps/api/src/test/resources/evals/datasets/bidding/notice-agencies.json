@@ -1,0 +1,6 @@
+[
+  { "file": "edital-denarc-90003.pdf", "levels": ["seguranca publica", "policia civil", "narcotrafico|denarc", "divisao de administracao", "nucleo de financas"], "city": "São Paulo", "state": "SP", "uasg": "180129" },
+  { "file": "edital-linhares.pdf", "levels": ["servico autonomo de agua|saae"], "city": "Linhares", "state": "ES", "uasg": null },
+  { "file": "edital-ciasc-0011-2026.pdf", "levels": ["ciasc|centro de informatica"], "city": "Florianópolis", "state": "SC", "uasg": null },
+  { "file": "edital-senado-90066.pdf", "levels": ["senado federal"], "city": "Brasília", "state": "DF", "uasg": "020001" }
+]

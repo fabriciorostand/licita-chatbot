@@ -1,0 +1,88 @@
+[
+  {
+    "id": "objeto-com-anulado",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico de 2026 da Secretaria da Segurança Pública de São Paulo, UASG 180129, para computadores, monitores e servidor",
+        "deliver": ["46377800000127-1-002856/2026"], "ask": [], "warning": true }
+    ]
+  },
+  {
+    "id": "objeto-publicado-duas-vezes",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico de 2026 da Secretaria da Segurança Pública de São Paulo, UASG 180129, para pneus e baterias",
+        "deliver": [], "ask": ["17/2026|003290", "20/2026|004259"], "warning": false }
+    ]
+  },
+  {
+    "id": "numero",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico 32/2026 da Prefeitura de Viana, ES",
+        "deliver": ["27165547000101-1-000048/2026"], "ask": [], "warning": false }
+    ]
+  },
+  {
+    "id": "objeto",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico de 2026 da Prefeitura de Viana, ES, para crachás",
+        "deliver": ["27165547000101-1-000019/2026"], "ask": [], "warning": false }
+    ]
+  },
+  {
+    "id": "autarquia",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico 5/2026 do SAAE de Linhares, ES",
+        "deliver": ["27834977000160-1-000024/2026", "27834977000160-1-000062/2026"], "ask": [], "warning": false }
+    ]
+  },
+  {
+    "id": "autarquia-registro-repetido",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico 3/2026 do SAAE de Linhares, ES",
+        "deliver": ["27834977000160-1-000014/2026", "27834977000160-1-000015/2026"], "ask": [], "warning": false }
+    ]
+  },
+  {
+    "id": "so-a-unidade",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico 90003/2026 do DENARC",
+        "deliver": [], "ask": ["orgao|secretaria"], "warning": false },
+      { "request": "O órgão é a Secretaria da Segurança Pública de São Paulo, UASG 180129. O objeto é a compra de computadores, monitores e servidor",
+        "deliver": ["46377800000127-1-002856/2026"], "ask": [], "warning": false }
+    ]
+  },
+  {
+    "id": "processo-com-dois-certames",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico de 2026 da Secretaria da Segurança Pública de São Paulo, UASG 180129, processo 058.00098241/2025-45",
+        "deliver": [], "ask": ["13/2026|002856", "19/2026|004198"], "warning": false }
+    ]
+  },
+  {
+    "id": "mesmo-processo-e-objeto",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico de 2026 da Prefeitura de Viana, ES, para clipagem de mídia",
+        "deliver": [], "ask": ["26/2026|26-2026|000054", "42/2026|42-2026|000056"], "warning": false }
+    ]
+  },
+  {
+    "id": "sem-o-ano",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico da Prefeitura de Viana, ES, para botinas",
+        "deliver": [], "ask": ["ano"], "warning": false }
+    ]
+  },
+  {
+    "id": "cidade-em-dois-estados",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico 9/2026 da Prefeitura de Viana",
+        "deliver": [], "ask": ["estado|maranhao|06439988|06.439.988"], "warning": false }
+    ]
+  },
+  {
+    "id": "inexistente",
+    "turns": [
+      { "request": "Resultado do pregão eletrônico 950/2026 da Prefeitura de Viana, ES",
+        "deliver": [], "ask": ["nao achei|nao encontr|nao localiz|nao foi|nao consta|nao existe|nao ha|nao aparece|nenhum"], "warning": false }
+    ]
+  }
+]

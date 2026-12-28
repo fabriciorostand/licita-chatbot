@@ -6,7 +6,8 @@
     "compare-requirements": { "gemini": ["gemini-3.5-flash-lite"] },
     "find-similar-biddings": { "gemini": ["gemini-3.5-flash-lite"] },
     "evaluate-clauses": { "gemini": ["gemini-3.5-flash-lite"] },
-    "conduct-chat": { "gemini": ["gemini-3.5-flash-lite"] }
+    "conduct-chat": { "gemini": ["gemini-3.5-flash-lite"] },
+    "consult-pncp": { "gemini": ["gemini-3.5-flash-lite"] }
   },
   "parameters": {},
   "redundancies": []
