@@ -3,6 +3,7 @@ package com.chatbot.licita.domains.bidding;
 import com.chatbot.licita.domains.uploadedfile.identification.IdentificationModel;
 import com.chatbot.licita.evals.EvalDatabase;
 import com.chatbot.licita.mappers.BiddingMapperImpl;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -47,6 +48,9 @@ class BiddingServiceTest {
     @Autowired
     private BiddingIndex biddingIndex;
 
+    @Autowired
+    private EntityManager entityManager;
+
     @MockitoBean
     private IdentificationModel identificationModel;
 
@@ -63,6 +67,25 @@ class BiddingServiceTest {
     @BeforeEach
     void embedsAnyObject() {
         when(embeddingModel.embed(anyString())).thenReturn(new float[1024]);
+    }
+
+    @Test
+    void keepsTheAgencyReadFromTheNoticeWhenAnotherFileDoesNotHaveIt() {
+        NoticeAgency agency = new NoticeAgency(List.of("Secretaria da Segurança Pública", "DENARC"), "São Paulo", "SP", "180129");
+        biddingService.register(detailsWith(agency), true);
+
+        BiddingEntity bidding = biddingService.register(detailsWith(null), true).orElseThrow();
+        biddingRepository.flush();
+        entityManager.refresh(bidding);
+
+        assertThat(bidding.getAgencyLevels()).containsExactly("Secretaria da Segurança Pública", "DENARC");
+        assertThat(bidding.getAgencyCity()).isEqualTo("São Paulo");
+        assertThat(bidding.getAgencyState()).isEqualTo("SP");
+        assertThat(bidding.getUasg()).isEqualTo("180129");
+    }
+
+    private BiddingDetails detailsWith(NoticeAgency agency) {
+        return new BiddingDetails(CITY_HALL, CITY_HALL_CNPJ, "Pregão", "90003", 2026, null, null, null, null, agency);
     }
 
     @Test
@@ -166,18 +189,18 @@ class BiddingServiceTest {
     }
 
     private BiddingDetails published(String processNumber) {
-        return new BiddingDetails(CITY_HALL, CITY_HALL_CNPJ, "Pregão Eletrônico", "5", 2026, processNumber, null, null, null);
+        return new BiddingDetails(CITY_HALL, CITY_HALL_CNPJ, "Pregão Eletrônico", "5", 2026, processNumber, null, null, null, null);
     }
 
     private BiddingEntity register(String agencyName, String cnpj, String modality, String number, String processNumber) {
         Integer year = number == null ? null : 2026;
 
-        return biddingService.register(new BiddingDetails(agencyName, cnpj, modality, number, year, processNumber, null, null, null), true)
+        return biddingService.register(new BiddingDetails(agencyName, cnpj, modality, number, year, processNumber, null, null, null, null), true)
                 .orElseThrow();
     }
 
     private BiddingEntity registerObject(String number, String object) {
-        return biddingService.register(new BiddingDetails(CITY_HALL, CITY_HALL_CNPJ, "Pregão", number, 2026, null, object, null, null), true)
+        return biddingService.register(new BiddingDetails(CITY_HALL, CITY_HALL_CNPJ, "Pregão", number, 2026, null, object, null, null, null), true)
                 .orElseThrow();
     }
 
@@ -188,7 +211,7 @@ class BiddingServiceTest {
     private BiddingDetails details(String object, String estimatedValue) {
         BigDecimal value = estimatedValue == null ? null : new BigDecimal(estimatedValue);
 
-        return new BiddingDetails(CITY_HALL, null, "Pregão", "5", 2026, null, object, value, null);
+        return new BiddingDetails(CITY_HALL, null, "Pregão", "5", 2026, null, object, value, null, null);
     }
 
 }

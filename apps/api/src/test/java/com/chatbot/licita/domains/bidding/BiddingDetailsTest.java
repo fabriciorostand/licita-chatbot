@@ -21,7 +21,7 @@ class BiddingDetailsTest {
 
         assertThat(details).isEqualTo(new BiddingDetails(
                 "SAAE de Linhares", "27834977000165", "Pregão Eletrônico", "5", 2026,
-                "001361/2025", "Plataforma multicanal", new BigDecimal("72571.00"), Instant.parse("2026-04-09T12:00:00Z")));
+                "001361/2025", "Plataforma multicanal", new BigDecimal("72571.00"), Instant.parse("2026-04-09T12:00:00Z"), null));
     }
 
     @ParameterizedTest

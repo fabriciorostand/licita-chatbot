@@ -7,6 +7,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -17,6 +18,9 @@ public class IdentificationModel {
     private final ChatClient identificationChatClient;
     private final PromptTemplate documentStartTemplate;
     private final PromptTemplate biddingDetailsTemplate;
+    private final PromptTemplate agencyLevelsTemplate;
+    private final PromptTemplate agencyLocationTemplate;
+    private final PromptTemplate registeredAgencyTemplate;
     private final PromptTemplate estimatedValueTemplate;
     private final PromptTemplate sameAgencyTemplate;
     private final PromptTemplate termsNoticeTemplate;
@@ -27,6 +31,18 @@ public class IdentificationModel {
 
     public ExtractedBidding extractBidding(String text) {
         return ask(biddingDetailsTemplate, Map.of("text", text), ExtractedBidding.class);
+    }
+
+    public List<String> findAgencyLevels(String agency, String text) {
+        return ask(agencyLevelsTemplate, Map.of("agency", agency, "text", text), AgencyLevels.class).agencies();
+    }
+
+    public AgencyLocation findAgencyLocation(String agency, String text) {
+        return ask(agencyLocationTemplate, Map.of("agency", agency, "text", text), AgencyLocation.class);
+    }
+
+    public int findRegisteredAgency(String agency, String agencies) {
+        return ask(registeredAgencyTemplate, Map.of("agency", agency, "agencies", agencies), RegisteredAgency.class).number();
     }
 
     public EstimatedValue findEstimatedValue(String passages) {

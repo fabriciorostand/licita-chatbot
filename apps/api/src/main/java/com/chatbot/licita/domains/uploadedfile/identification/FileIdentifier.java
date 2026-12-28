@@ -1,6 +1,7 @@
 package com.chatbot.licita.domains.uploadedfile.identification;
 
 import com.chatbot.licita.domains.bidding.BiddingDetails;
+import com.chatbot.licita.domains.bidding.NoticeAgency;
 import com.chatbot.licita.domains.uploadedfile.UploadedFileType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,7 @@ public class FileIdentifier {
     private static final Pattern VALUE_PASSAGE = Pattern.compile("(?s).{0,200}R\\$\\s*\\d.{0,80}");
 
     private final IdentificationModel identificationModel;
+    private final NoticeAgencyReader noticeAgencyReader;
 
     public Optional<IdentifiedFile> identify(List<String> pages) {
         List<DocumentStart> starts = IntStream.iterate(0, first -> first < pages.size(), first -> first + PAGES_PER_QUESTION)
@@ -52,9 +54,11 @@ public class FileIdentifier {
     }
 
     private BiddingDetails detailsOf(List<String> pages) {
-        ExtractedBidding bidding = identificationModel.extractBidding(beginning(String.join("\n", pages), DETAILS_LENGTH));
+        String beginning = beginning(String.join("\n", pages), DETAILS_LENGTH);
+        ExtractedBidding bidding = identificationModel.extractBidding(beginning);
+        NoticeAgency agency = noticeAgencyReader.read(bidding.agencyName(), beginning, pages);
 
-        return BiddingDetails.of(bidding, estimatedValueOf(pages));
+        return BiddingDetails.of(bidding, estimatedValueOf(pages), agency);
     }
 
     private String estimatedValueOf(List<String> pages) {

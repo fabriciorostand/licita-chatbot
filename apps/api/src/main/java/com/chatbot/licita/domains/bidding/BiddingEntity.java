@@ -9,6 +9,7 @@ import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -49,6 +50,18 @@ public class BiddingEntity {
 
     @Column(name = "session_at")
     private Instant sessionAt;
+
+    @Column(name = "agency_levels")
+    private List<String> agencyLevels;
+
+    @Column(name = "agency_city", length = 100)
+    private String agencyCity;
+
+    @Column(name = "agency_state", length = 2)
+    private String agencyState;
+
+    @Column(name = "uasg", length = 6)
+    private String uasg;
 
     @Column(name = "pncp_number", length = 40)
     private String pncpNumber;

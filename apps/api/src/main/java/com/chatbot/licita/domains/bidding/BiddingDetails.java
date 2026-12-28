@@ -20,13 +20,18 @@ public record BiddingDetails(
         String processNumber,
         String object,
         BigDecimal estimatedValue,
-        Instant sessionAt
+        Instant sessionAt,
+        NoticeAgency agency
 
 ) {
 
     private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
 
     public static BiddingDetails of(ExtractedBidding bidding, String estimatedValue) {
+        return of(bidding, estimatedValue, null);
+    }
+
+    public static BiddingDetails of(ExtractedBidding bidding, String estimatedValue, NoticeAgency agency) {
         return new BiddingDetails(
                 filled(bidding.agencyName(), 255),
                 cnpj(bidding.agencyCnpj()),
@@ -36,7 +41,8 @@ public record BiddingDetails(
                 filled(bidding.processNumber(), 50),
                 filled(bidding.object(), Integer.MAX_VALUE),
                 money(estimatedValue),
-                sessionAt(bidding.sessionAt())
+                sessionAt(bidding.sessionAt()),
+                agency
         );
     }
 
@@ -49,6 +55,7 @@ public record BiddingDetails(
                 purchase.year(),
                 filled(purchase.process(), 50),
                 filled(purchase.object(), Integer.MAX_VALUE),
+                null,
                 null,
                 null
         );

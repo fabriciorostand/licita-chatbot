@@ -18,10 +18,12 @@ import com.chatbot.licita.domains.uploadedfile.chunk.FileChunkIndex;
 import com.chatbot.licita.domains.uploadedfile.chunk.PageReference;
 import com.chatbot.licita.domains.uploadedfile.chunk.PageSplitter;
 import com.chatbot.licita.domains.uploadedfile.dtos.UploadedFileResponse;
+import com.chatbot.licita.domains.uploadedfile.identification.AgencyLocation;
 import com.chatbot.licita.domains.uploadedfile.identification.DocumentStart;
 import com.chatbot.licita.domains.uploadedfile.identification.ExtractedBidding;
 import com.chatbot.licita.domains.uploadedfile.identification.FileIdentifier;
 import com.chatbot.licita.domains.uploadedfile.identification.IdentificationModel;
+import com.chatbot.licita.domains.uploadedfile.identification.NoticeAgencyReader;
 import com.chatbot.licita.domains.uploadedfile.identification.TermsMatcher;
 import com.chatbot.licita.evals.EvalDatabase;
 import com.chatbot.licita.exceptions.FileIdentificationException;
@@ -81,7 +83,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(OutputCaptureExtension.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
-        UploadedFileService.class, UploadedFileMapperImpl.class, PdfReader.class, PageGuard.class, CostSheetGuard.class, FileIdentifier.class, TermsMatcher.class,
+        UploadedFileService.class, UploadedFileMapperImpl.class, PdfReader.class, PageGuard.class, CostSheetGuard.class, FileIdentifier.class, NoticeAgencyReader.class, TermsMatcher.class,
         BiddingService.class, BiddingIndex.class, BiddingMapperImpl.class, FileChunkIndex.class, PageSplitter.class, SignatureDate.class,
         CostSheetReader.class, CostSheetService.class, CostSheetDescription.class, CollectiveAgreementService.class, CompanyProfileService.class, ClockConfig.class
 })
@@ -546,6 +548,7 @@ class UploadedFileServiceTest {
         when(identificationModel.findDocumentStart(any())).thenReturn(start);
         when(identificationModel.extractBidding(any())).thenReturn(new ExtractedBidding(
                 "Prefeitura de Linhares", "", "Pregão Eletrônico", number, number.isEmpty() ? "" : "2026", processNumber, "Suporte", ""));
+        when(identificationModel.findAgencyLocation(any(), any())).thenReturn(new AgencyLocation("Linhares", "ES"));
     }
 
 }

@@ -1,5 +1,6 @@
 package com.chatbot.licita.domains.uploadedfile.identification;
 
+import com.chatbot.licita.domains.bidding.NoticeAgency;
 import com.chatbot.licita.domains.uploadedfile.UploadedFileType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,12 +24,13 @@ class FileIdentifierTest {
 
     private final IdentificationModel identificationModel = mock(IdentificationModel.class);
 
-    private final FileIdentifier fileIdentifier = new FileIdentifier(identificationModel);
+    private final FileIdentifier fileIdentifier = new FileIdentifier(identificationModel, new NoticeAgencyReader(identificationModel));
 
     @BeforeEach
     void extractsBidding() {
         when(identificationModel.extractBidding(any()))
                 .thenReturn(new ExtractedBidding("Prefeitura", "", "Pregão", "5", "2026", "", "Suporte", ""));
+        when(identificationModel.findAgencyLocation(any(), any())).thenReturn(new AgencyLocation("", ""));
     }
 
     @ParameterizedTest
@@ -45,6 +47,17 @@ class FileIdentifierTest {
 
         assertThat(identified.type()).isEqualTo(type);
         assertThat(identified.termsStartPage()).isEqualTo(savedTermsPage);
+    }
+
+    @Test
+    void readsTheAgencyOfTheNotice() {
+        when(identificationModel.findDocumentStart(any())).thenReturn(new DocumentStart(1, 0));
+        when(identificationModel.findAgencyLevels("Prefeitura", "Edital\nUASG: 443033")).thenReturn(List.of("Prefeitura", "Secretaria de Saúde"));
+        when(identificationModel.findAgencyLocation("Prefeitura", "Edital\nUASG: 443033")).thenReturn(new AgencyLocation("Brasília", "DF"));
+
+        IdentifiedFile identified = fileIdentifier.identify(List.of("Edital", "UASG: 443033")).orElseThrow();
+
+        assertThat(identified.bidding().agency()).isEqualTo(new NoticeAgency(List.of("Prefeitura", "Secretaria de Saúde"), "Brasília", "DF", "443033"));
     }
 
     @Test

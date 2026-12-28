@@ -18,6 +18,15 @@ public class IdentificationConfig {
     @Value("classpath:ai/prompts/identification/bidding-details.st")
     private Resource biddingDetailsPrompt;
 
+    @Value("classpath:ai/prompts/identification/agency-levels.st")
+    private Resource agencyLevelsPrompt;
+
+    @Value("classpath:ai/prompts/identification/agency-location.st")
+    private Resource agencyLocationPrompt;
+
+    @Value("classpath:ai/prompts/identification/registered-agency.st")
+    private Resource registeredAgencyPrompt;
+
     @Value("classpath:ai/prompts/identification/estimated-value.st")
     private Resource estimatedValuePrompt;
 
@@ -41,6 +50,21 @@ public class IdentificationConfig {
     @Bean
     public PromptTemplate biddingDetailsTemplate() {
         return new PromptTemplate(biddingDetailsPrompt);
+    }
+
+    @Bean
+    public PromptTemplate agencyLevelsTemplate() {
+        return new PromptTemplate(agencyLevelsPrompt);
+    }
+
+    @Bean
+    public PromptTemplate agencyLocationTemplate() {
+        return new PromptTemplate(agencyLocationPrompt);
+    }
+
+    @Bean
+    public PromptTemplate registeredAgencyTemplate() {
+        return new PromptTemplate(registeredAgencyPrompt);
     }
 
     @Bean
