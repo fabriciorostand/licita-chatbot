@@ -17,6 +17,8 @@ import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.messages.ToolResponseMessage.ToolResponse;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -43,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -50,7 +53,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @SpringJUnitConfig
-@TestPropertySource(properties = {"ai.assistant.max-tool-rounds=6", "spring.ai.tools.throw-exception-on-error=true"})
+@TestPropertySource(properties = {
+        "ai.assistant.max-tool-rounds=6",
+        "spring.ai.tools.throw-exception-on-error=true",
+        "spring.ai.tools.limits.max-calls-per-tool.forecast=6",
+        "spring.ai.tools.limits.on-limit-exceeded=return-error-response"
+})
 class AssistantTest {
 
     private static final UUID CHAT = UUID.randomUUID();
@@ -105,6 +113,18 @@ class AssistantTest {
         assertThat(toolsOf(6)).isZero();
         assertThat(messagesOf(6)).last().extracting(Message::getText).asString().startsWith("Você já fez todas as consultas permitidas");
         assertThat(chatMemory.get(CHAT.toString())).hasSize(2);
+    }
+
+    @Test
+    void tellsTheModelWhichCallsWereRefused() {
+        model.callsTools(8).answers("Vai chover.");
+
+        ask("Vai chover na semana?");
+
+        List<ToolResponse> responses = ((ToolResponseMessage) messagesOf(1).get(3)).getResponses();
+        assertThat(responses.subList(0, 6)).extracting(ToolResponse::responseData).containsOnly("\"Chuva\"");
+        assertThat(responses.subList(6, 8)).extracting(ToolResponse::responseData)
+                .allSatisfy(refusal -> assertThat(refusal).startsWith("\"Consulta não feita").endsWith("\""));
     }
 
     @Test
@@ -210,9 +230,16 @@ class AssistantTest {
         private final List<Prompt> received = new ArrayList<>();
 
         ScriptedModel callsTool() {
+            return callsTools(1);
+        }
+
+        ScriptedModel callsTools(int times) {
+            List<AssistantMessage.ToolCall> calls = Stream.generate(() -> new AssistantMessage.ToolCall(UUID.randomUUID().toString(), "function", "forecast", "{}"))
+                    .limit(times)
+                    .toList();
             script.add(AssistantMessage.builder()
                     .content("")
-                    .toolCalls(List.of(new AssistantMessage.ToolCall(UUID.randomUUID().toString(), "function", "forecast", "{}")))
+                    .toolCalls(calls)
                     .build());
 
             return this;

@@ -33,6 +33,9 @@ public class AssistantConfig {
     @Value("classpath:ai/prompts/assistant/last-tool-round.st")
     private Resource lastToolRoundPrompt;
 
+    @Value("classpath:ai/prompts/assistant/refused-tool-call.st")
+    private Resource refusedToolCallPrompt;
+
     @Value("classpath:ai/prompts/assistant/file-message.st")
     private Resource fileMessagePrompt;
 
@@ -42,8 +45,9 @@ public class AssistantConfig {
     @Bean
     public ToolRoundsAdvisor toolRoundsAdvisor(ToolCallingManager toolCallingManager, AssistantProperties properties) {
         String lastRoundMessage = new PromptTemplate(lastToolRoundPrompt).render();
+        String refusedCallMessage = new PromptTemplate(refusedToolCallPrompt).render();
 
-        return new ToolRoundsAdvisor(toolCallingManager, properties.maxToolRounds(), lastRoundMessage);
+        return new ToolRoundsAdvisor(toolCallingManager, properties.maxToolRounds(), lastRoundMessage, refusedCallMessage);
     }
 
     @Bean
