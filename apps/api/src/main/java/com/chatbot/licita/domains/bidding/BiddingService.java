@@ -52,6 +52,14 @@ public class BiddingService {
         return save(bidding);
     }
 
+    @Transactional
+    public BiddingEntity confirm(BiddingEntity bidding, BiddingDetails published, String pncpNumber) {
+        biddingMapper.copyFilledFields(biddingMapper.toEntity(published), bidding);
+        bidding.setPncpNumber(pncpNumber);
+
+        return save(bidding);
+    }
+
     private BiddingEntity save(BiddingEntity bidding) {
         BiddingEntity saved = biddingRepository.save(bidding);
         biddingIndex.add(saved);
@@ -95,7 +103,7 @@ public class BiddingService {
     }
 
     private BiddingEntity update(BiddingEntity registered, BiddingEntity identified, boolean fromNotice) {
-        if (!fromNotice) {
+        if (!fromNotice || registered.getPncpNumber() != null) {
             biddingMapper.copyFilledFields(registered, identified);
         }
 

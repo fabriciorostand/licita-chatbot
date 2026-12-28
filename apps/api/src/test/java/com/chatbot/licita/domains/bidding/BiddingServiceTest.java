@@ -153,6 +153,18 @@ class BiddingServiceTest {
         assertThat(biddingRepository.count()).isEqualTo(1);
     }
 
+    @Test
+    void noticeOnlyFillsWhatIsMissingInABiddingConfirmedByThePortal() {
+        BiddingEntity confirmed = biddingService.register(details("Suporte técnico", null), true).orElseThrow();
+        confirmed.setPncpNumber("29979036000140-1-000044/2025");
+
+        BiddingEntity bidding = biddingService.register(details("Objeto falso", "100.00"), true).orElseThrow();
+
+        assertThat(bidding).isEqualTo(confirmed);
+        assertThat(bidding.getObject()).isEqualTo("Suporte técnico");
+        assertThat(bidding.getEstimatedValue()).isEqualByComparingTo("100.00");
+    }
+
     private BiddingDetails published(String processNumber) {
         return new BiddingDetails(CITY_HALL, CITY_HALL_CNPJ, "Pregão Eletrônico", "5", 2026, processNumber, null, null, null);
     }

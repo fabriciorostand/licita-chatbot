@@ -115,8 +115,7 @@ public class BiddingResultService {
             return saved;
         }
 
-        bidding.setPncpNumber(purchase.controlNumber());
-        biddingRepository.save(bidding);
+        biddingService.confirm(bidding, BiddingDetails.of(purchase), purchase.controlNumber());
 
         List<BiddingResultEntity> results = winners.stream()
                 .map(winner -> toEntity(bidding, winner))

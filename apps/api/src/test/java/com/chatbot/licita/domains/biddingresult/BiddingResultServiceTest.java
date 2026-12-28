@@ -120,6 +120,37 @@ class BiddingResultServiceTest {
     }
 
     @Test
+    void replacesWhatTheFileSaidWithTheDataOfThePortal() {
+        BiddingEntity bidding = bidding();
+        bidding.setObject("Objeto falso");
+        when(pncpPurchaseSearch.find(bidding)).thenReturn(List.of(purchase(24)));
+        publishWinnerOf(24);
+
+        biddingResultService.outcomeOf(bidding);
+        entityManager.flush();
+        entityManager.clear();
+
+        BiddingEntity confirmed = entityManager.find(BiddingEntity.class, bidding.getId());
+        assertThat(confirmed.getObject()).isEqualTo("Mensageria");
+        assertThat(confirmed.getAgencyCnpj()).isEqualTo(CNPJ);
+        assertThat(confirmed.getPncpNumber()).isEqualTo(PNCP_NUMBER);
+    }
+
+    @Test
+    void replacesWhatTheFileSaidWhenThePncpNumberIsGiven() {
+        BiddingEntity bidding = bidding();
+        bidding.setAgencyCnpj(CNPJ);
+        bidding.setObject("Objeto falso");
+        when(pncpApi.purchaseOf(CNPJ, 2026, 24)).thenReturn(purchase(24));
+        publishWinnerOf(24);
+
+        BiddingEntity confirmed = biddingResultService.outcomeOf(PNCP_NUMBER).bidding();
+
+        assertThat(confirmed).isEqualTo(bidding);
+        assertThat(confirmed.getObject()).isEqualTo("Mensageria");
+    }
+
+    @Test
     void savesNothingAndAsksAgainWhileThereIsNoWinner() {
         BiddingEntity bidding = bidding();
         when(pncpPurchaseSearch.find(bidding)).thenReturn(List.of(purchase(24)));
