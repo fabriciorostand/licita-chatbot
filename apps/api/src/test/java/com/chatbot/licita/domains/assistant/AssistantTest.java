@@ -128,6 +128,19 @@ class AssistantTest {
     }
 
     @Test
+    void showsWhenTheFoundInformationIsBeingAnalyzed() {
+        ChatRequestContext chatRequest = chatRequestOf("Vai chover na semana?");
+        model.callsTools(2).callsTool().answers("Vai chover.");
+
+        assistant.answer(chatRequest, List.of(), List.of()).blockLast();
+        chatRequest.finishProgress();
+
+        assertThat(chatRequest.progressSteps().collectList().block()).containsExactly(
+                "Consultando a previsão", "Consultando a previsão", "Analisando informações encontradas",
+                "Consultando a previsão", "Analisando informações encontradas");
+    }
+
+    @Test
     void failsWhenAToolFails() {
         weatherTool.failing = true;
         model.callsTool().answers("Vai chover.");

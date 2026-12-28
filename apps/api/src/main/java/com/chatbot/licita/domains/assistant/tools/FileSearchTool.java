@@ -28,7 +28,7 @@ public class FileSearchTool implements AssistantTool {
                               @ToolParam(description = "Assunto procurado, com as palavras que o edital usaria, como prazo de vigência do contrato") String subject,
                               ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Consultando o edital");
+        chatRequest.showProgress("Consultando edital");
 
         return chatRequest.chooseBidding(bidding)
                 .map(chosen -> search(chosen, subject, chatRequest))

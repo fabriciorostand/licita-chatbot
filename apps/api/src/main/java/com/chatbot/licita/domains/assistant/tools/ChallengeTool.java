@@ -32,7 +32,7 @@ public class ChallengeTool implements AssistantTool {
                                            + "Deixe vazio para usar as cláusulas com indício de ilegalidade, na impugnação, ou as contradições, no esclarecimento") String point,
                                    ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Preparando a petição");
+        chatRequest.showProgress("Preparando petição");
 
         return chatRequest.chooseBidding(bidding)
                 .map(chosen -> materialOf(chosen, type, point, chatRequest))

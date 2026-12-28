@@ -31,7 +31,7 @@ public class PncpTool implements AssistantTool {
             @ToolParam(required = false, description = BIDDING_NUMBER + ", quando for um deles") Integer bidding,
             ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Consultando o resultado no PNCP");
+        chatRequest.showProgress("Consultando resultado no PNCP");
 
         if (bidding == null) {
             return pncpSubagent.consult(chatRequest, request);

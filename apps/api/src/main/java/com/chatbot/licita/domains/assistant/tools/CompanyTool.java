@@ -27,7 +27,7 @@ public class CompanyTool implements AssistantTool {
                     + "ATTESTATIONS: atestados de capacidade técnica") List<CompanySubject> subjects,
             ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Consultando o perfil da empresa");
+        chatRequest.showProgress("Consultando perfil da empresa");
         chatRequest.setUsedCompanyProfile(true);
 
         return companyProfileService.describe(subjects);

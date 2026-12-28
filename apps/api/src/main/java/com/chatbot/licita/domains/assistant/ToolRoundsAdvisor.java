@@ -1,5 +1,6 @@
 package com.chatbot.licita.domains.assistant;
 
+import com.chatbot.licita.domains.chat.ChatRequestContext;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
@@ -8,6 +9,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage.ToolResponse;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.model.tool.ToolCallingManager;
@@ -18,6 +20,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 public class ToolRoundsAdvisor extends ToolCallingAdvisor {
+
+    private static final String PROGRESS = "Analisando informações encontradas";
 
     private final int maxRounds;
     private final String lastRoundMessage;
@@ -44,10 +48,18 @@ public class ToolRoundsAdvisor extends ToolCallingAdvisor {
     @Override
     protected List<Message> doGetNextInstructionsForToolCallStream(ChatClientRequest request, ChatClientResponse response,
                                                                    ToolExecutionResult result) {
+        chatRequestOf(request.prompt()).showProgress(PROGRESS);
+
         return super.doGetNextInstructionsForToolCallStream(request, response, result)
                 .stream()
                 .map(this::explainRefusedCalls)
                 .toList();
+    }
+
+    private ChatRequestContext chatRequestOf(Prompt prompt) {
+        ToolCallingChatOptions options = (ToolCallingChatOptions) prompt.getOptions();
+
+        return ChatRequestContext.of(new ToolContext(options.getToolContext()));
     }
 
     private Message explainRefusedCalls(Message message) {

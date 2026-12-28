@@ -19,7 +19,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SimilarBiddingTools implements AssistantTool {
 
-    private static final String PROGRESS = "Procurando certames parecidos";
+    private static final String PROGRESS = "Procurando certames parecidos na base interna";
     private static final String UNKNOWN_OBJECT = "O objeto desse certame não foi identificado. Procure pelo serviço ou produto.";
 
     private final SimilarBiddingFinder similarBiddingFinder;

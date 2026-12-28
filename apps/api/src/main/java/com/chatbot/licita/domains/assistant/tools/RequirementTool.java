@@ -28,7 +28,7 @@ public class RequirementTool implements AssistantTool {
             + "Só lista o que o edital pede, sem dizer se a empresa atende.")
     public String listRequirements(@ToolParam(description = BIDDING_NUMBER) int bidding, ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Levantando os requisitos do edital");
+        chatRequest.showProgress("Levantando requisitos do edital");
 
         return chatRequest.chooseBidding(bidding)
                 .map(chosen -> requirementsOf(chosen, chatRequest))

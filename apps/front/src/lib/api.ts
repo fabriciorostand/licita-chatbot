@@ -61,6 +61,7 @@ interface PageResponse<T> {
 
 export interface MessageStreamChunk {
   content: string
+  progress: string
   sources: string[]
   done: boolean
 }

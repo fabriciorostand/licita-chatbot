@@ -79,7 +79,7 @@ class PncpSubagentToolsTest {
     void warnsWhenTheAgencyIsNotInTheAskedState() {
         when(pncpAgencyFinder.find(any())).thenReturn(new FoundAgencies(List.of(located(VIANA, "ES")), List.of(), false));
 
-        assertThat(tools.searchAgencies("Município de Viana", "Viana", "PR"))
+        assertThat(tools.searchAgencies("Município de Viana", "Viana", "PR", toolContext))
                 .startsWith("Nenhum órgão com esse nome foi confirmado em PR.")
                 .contains("Viana/ES");
     }
@@ -88,14 +88,14 @@ class PncpSubagentToolsTest {
     void tellsWhenNoAgencyHasTheName() {
         when(pncpAgencyFinder.find(any())).thenReturn(new FoundAgencies(List.of(), List.of(), false));
 
-        assertThat(tools.searchAgencies("SEMAE", null, null)).startsWith("Nenhum órgão tem esse trecho exato no nome.");
+        assertThat(tools.searchAgencies("SEMAE", null, null, toolContext)).startsWith("Nenhum órgão tem esse trecho exato no nome.");
     }
 
     @Test
     void asksForALongerExcerptWhenTheListWasCut() {
         when(pncpAgencyFinder.find(any())).thenReturn(new FoundAgencies(List.of(), List.of(), true));
 
-        assertThat(tools.searchAgencies("Saúde", null, "MG"))
+        assertThat(tools.searchAgencies("Saúde", null, "MG", toolContext))
                 .contains("a lista foi cortada antes do fim", "Use um trecho maior do nome.")
                 .doesNotContain("Nenhum órgão");
     }
@@ -154,8 +154,8 @@ class PncpSubagentToolsTest {
         when(pncpAgencyFinder.find(any())).thenThrow(new ResourceAccessException("timeout"));
         when(pncpPurchaseSearch.find(ASKED)).thenThrow(new ResourceAccessException("timeout"));
 
-        assertThat(tools.searchAgencies("Município de Viana", null, null)).isEqualTo(OutcomeStatus.UNAVAILABLE.getDescription());
-        assertThat(tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, "7", null, null, null)).isEqualTo(OutcomeStatus.UNAVAILABLE.getDescription());
+        assertThat(tools.searchAgencies("Município de Viana", null, null, toolContext)).isEqualTo(OutcomeStatus.UNAVAILABLE.getDescription());
+        assertThat(tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, "7", null, null, null, toolContext)).isEqualTo(OutcomeStatus.UNAVAILABLE.getDescription());
     }
 
     @Test
@@ -163,7 +163,7 @@ class PncpSubagentToolsTest {
         when(pncpPurchaseSearch.find(ASKED))
                 .thenThrow(new InPersonBiddingsUnavailableException(new ResourceAccessException("timeout")));
 
-        assertThat(tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, "7", null, null, null)).isEqualTo(OutcomeStatus.IN_PERSON_UNAVAILABLE.getDescription());
+        assertThat(tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, "7", null, null, null, toolContext)).isEqualTo(OutcomeStatus.IN_PERSON_UNAVAILABLE.getDescription());
     }
 
     @Test
@@ -199,23 +199,38 @@ class PncpSubagentToolsTest {
     }
 
     @Test
+    void showsEachStepOfTheSearch() {
+        when(pncpAgencyFinder.find(any())).thenReturn(new FoundAgencies(List.of(located(VIANA, "ES")), List.of(), false));
+        when(pncpPurchaseSearch.find(ASKED)).thenReturn(FoundPurchases.matching(List.of(PURCHASE)));
+        when(biddingResultService.outcomeOf(PNCP_NUMBER)).thenReturn(BiddingOutcome.without(OutcomeStatus.UNAVAILABLE));
+
+        tools.searchAgencies("Município de Viana", null, "ES", toolContext);
+        searchAsked();
+        tools.deliverBidding(PNCP_NUMBER, null, toolContext);
+        chatRequest.finishProgress();
+
+        assertThat(chatRequest.progressSteps().collectList().block()).containsExactly(
+                "Procurando órgão no PNCP", "Procurando certame no PNCP", "Buscando vencedores e preços no PNCP");
+    }
+
+    @Test
     void asksForWhatIsMissing() {
         assertThat(tools.askForInformation("De qual estado é a prefeitura?"))
                 .isEqualTo("O certame ainda não foi entregue: De qual estado é a prefeitura?");
     }
 
     private String searchObject() {
-        return tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, null, null, "iluminação", null);
+        return tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, null, null, "iluminação", null, toolContext);
     }
 
     private String searchAsked() {
-        return tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, "7", null, null, null);
+        return tools.searchBiddings(VIANA.cnpj(), "Pregão", 2025, "7", null, null, null, toolContext);
     }
 
     private String call(String name, String arguments) {
         return Arrays.stream(ToolCallbacks.from(tools))
                 .filter(tool -> tool.getToolDefinition().name().equals(name))
-                .map(tool -> tool.call(arguments))
+                .map(tool -> tool.call(arguments, toolContext))
                 .findFirst()
                 .orElseThrow();
     }

@@ -379,8 +379,33 @@
   overflow-wrap: anywhere;
 }
 
-/* Indicador de digitação enquanto a primeira resposta não chega */
+/* Bolinhas e estado do assistente enquanto a resposta não chega */
+.progress-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.markdown + .progress-indicator {
+  margin-top: 12px;
+}
+
+.progress-text {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #9db8cc;
+  animation: progress-appear 0.2s ease-out;
+}
+
+@keyframes progress-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .typing-indicator {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -413,6 +438,13 @@
   30% {
     opacity: 1;
     transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-text,
+  .typing-indicator span {
+    animation: none;
   }
 }
 

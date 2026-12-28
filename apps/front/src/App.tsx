@@ -34,6 +34,7 @@ interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
+  progress?: string
   sources?: string[]
   files?: MessageFileResponse[]
   pending?: boolean
@@ -324,29 +325,34 @@ function PanelIcon() {
   )
 }
 
-function TypingIndicator() {
+function ProgressIndicator({ progress }: { progress: string }) {
   return (
-    <span className="typing-indicator" aria-label="Digitando">
-      <span />
-      <span />
-      <span />
-    </span>
+    <div className="progress-indicator" role="status">
+      <span className="typing-indicator" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+      <span key={progress} className="progress-text">
+        {progress}
+      </span>
+    </div>
   )
 }
 
 function AssistantMessage({ message }: { message: ChatMessage }) {
-  const isTyping = message.pending && message.content.length === 0
-
   return (
     <div className="assistant-content">
-      {isTyping ? (
-        <TypingIndicator />
-      ) : (
+      {message.content.trim() && (
         <div className={`markdown${message.error ? ' markdown--error' : ''}`}>
           <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img', 'a']} unwrapDisallowed>
             {message.content}
           </ReactMarkdown>
         </div>
+      )}
+
+      {message.pending && message.progress && (
+        <ProgressIndicator progress={message.progress} />
       )}
 
       {message.sources && message.sources.length > 0 && (
@@ -589,6 +595,9 @@ function App() {
           return {
             ...message,
             content: message.content + chunk.content,
+            progress: chunk.content.trim()
+              ? undefined
+              : chunk.progress || message.progress,
             sources:
               chunk.sources && chunk.sources.length > 0
                 ? chunk.sources
@@ -900,6 +909,7 @@ function App() {
         id: createLocalId(),
         role: 'assistant',
         content: '',
+        progress: text ? 'Analisando pergunta' : 'Analisando arquivo',
         pending: true,
       }
 

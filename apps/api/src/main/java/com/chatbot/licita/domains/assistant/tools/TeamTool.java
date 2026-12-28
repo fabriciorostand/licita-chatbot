@@ -30,7 +30,7 @@ public class TeamTool implements AssistantTool {
             + "e os cargos da nossa planilha de custos desse certame, para comparar.")
     public String listTeam(@ToolParam(description = BIDDING_NUMBER) int bidding, ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Levantando a equipe exigida");
+        chatRequest.showProgress("Levantando equipe exigida");
 
         return chatRequest.chooseBidding(bidding)
                 .map(chosen -> teamOf(chosen, chatRequest))

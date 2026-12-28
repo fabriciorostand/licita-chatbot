@@ -29,7 +29,7 @@ public class ClauseTool implements AssistantTool {
             + "com indício de ilegalidade e o fundamento, pesadas e normais. Diz também quais temas os arquivos não tratam.")
     public String listClauses(@ToolParam(description = BIDDING_NUMBER) int bidding, ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Avaliando as cláusulas e os riscos");
+        chatRequest.showProgress("Avaliando cláusulas e riscos");
 
         return chatRequest.chooseBidding(bidding)
                 .map(chosen -> clausesOf(chosen, chatRequest))

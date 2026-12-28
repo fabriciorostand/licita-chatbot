@@ -30,7 +30,7 @@ public class CostTools implements AssistantTool {
             + "Traz também a convenção coletiva cadastrada, com pisos e benefícios.")
     public String readCosts(ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Consultando os custos");
+        chatRequest.showProgress("Consultando custos");
         chatRequest.setCollectiveAgreement(collectiveAgreementService.name());
 
         List<DescribedCostSheet> costSheets = costSheetsIn(chatRequest);
@@ -46,7 +46,7 @@ public class CostTools implements AssistantTool {
     public String simulateBid(@ToolParam(description = "Valor do lance em reais para todo o contrato, como 80000.00") BigDecimal bid,
                               ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Simulando o lance");
+        chatRequest.showProgress("Simulando lance");
 
         if (costSheetsIn(chatRequest).isEmpty()) {
             return NO_COST_SHEET;
@@ -59,7 +59,7 @@ public class CostTools implements AssistantTool {
     public String bidWithProfit(@ToolParam(description = "Lucro desejado, em percentual do preço, como 10") BigDecimal profitPercentage,
                                 ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Calculando o lance");
+        chatRequest.showProgress("Calculando lance");
 
         if (costSheetsIn(chatRequest).isEmpty()) {
             return NO_COST_SHEET;
@@ -75,7 +75,7 @@ public class CostTools implements AssistantTool {
                                        + "Use 0 para retirar o cargo") List<RoleQuantity> roles,
                                ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Simulando a mudança na equipe");
+        chatRequest.showProgress("Simulando mudança na equipe");
         costSheetsIn(chatRequest);
 
         Map<String, Integer> quantitiesByRole = roles.stream()

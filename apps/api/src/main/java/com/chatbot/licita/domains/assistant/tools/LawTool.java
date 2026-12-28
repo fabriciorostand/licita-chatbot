@@ -26,7 +26,7 @@ public class LawTool implements AssistantTool {
     public String searchLaw(@ToolParam(description = "Pergunta completa, que se entende sem ler a conversa, na grafia certa e com as siglas por extenso, com as normas e os artigos que o usuário citou") String question,
                             ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);
-        chatRequest.showProgress("Consultando a legislação");
+        chatRequest.showProgress("Consultando legislação");
 
         List<Document> provisions = multiQueryRetriever.retrieve(question);
         chatRequest.getDocuments().addAll(provisions);
