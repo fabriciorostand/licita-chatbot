@@ -31,6 +31,7 @@ import com.chatbot.licita.domains.compliance.RequirementComparer;
 import com.chatbot.licita.domains.costsheet.CostSheetDescription;
 import com.chatbot.licita.domains.costsheet.CostSheetReader;
 import com.chatbot.licita.domains.costsheet.CostSheetService;
+import com.chatbot.licita.domains.guard.CostSheetGuard;
 import com.chatbot.licita.domains.guard.InputGuard;
 import com.chatbot.licita.domains.guard.PageGuard;
 import com.chatbot.licita.domains.inconsistency.InconsistencyEntity;
@@ -113,7 +114,7 @@ import static org.mockito.Mockito.when;
         SourceFormatter.class, LegalReferences.class, CitationParser.class, ChunkFormatter.class, RequirementService.class, ComplianceService.class, ReferenceDates.class,
         CompanyProfileService.class, CollectiveAgreementService.class, BiddingOutcomeDescription.class, SimilarBiddingDescription.class,
         UploadedFileService.class, UploadedFileMapperImpl.class, BiddingMapperImpl.class, PdfReader.class, SignatureDate.class,
-        PageGuard.class, PageSplitter.class,
+        PageGuard.class, CostSheetGuard.class, PageSplitter.class,
         CostSheetReader.class, CostSheetService.class, CostSheetDescription.class
 })
 class AssistantToolsTest {

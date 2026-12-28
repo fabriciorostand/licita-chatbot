@@ -12,7 +12,9 @@ public record InputGuardProperties(
         String revision,
         Path directory,
         double blockingRisk,
-        double fileBlockingRisk
+        double fileBlockingRisk,
+        double fileNameBlockingRisk,
+        double costSheetBlockingRisk
 
 ) {
 

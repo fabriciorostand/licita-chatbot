@@ -5,13 +5,15 @@ import com.chatbot.licita.domains.bidding.BiddingService;
 import com.chatbot.licita.domains.costsheet.CostSheetFile;
 import com.chatbot.licita.domains.costsheet.CostSheetReader;
 import com.chatbot.licita.domains.costsheet.CostSheetService;
+import com.chatbot.licita.domains.guard.CostSheetGuard;
+import com.chatbot.licita.domains.guard.InputGuard;
 import com.chatbot.licita.domains.guard.PageGuard;
 import com.chatbot.licita.domains.uploadedfile.chunk.FileChunkIndex;
 import com.chatbot.licita.domains.uploadedfile.dtos.UploadedFileResponse;
 import com.chatbot.licita.domains.uploadedfile.identification.FileIdentifier;
 import com.chatbot.licita.domains.uploadedfile.identification.IdentifiedFile;
 import com.chatbot.licita.domains.uploadedfile.identification.TermsMatcher;
-import com.chatbot.licita.exceptions.SuspiciousPdfException;
+import com.chatbot.licita.exceptions.SuspiciousFileException;
 import com.chatbot.licita.mappers.UploadedFileMapper;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +43,9 @@ public class UploadedFileService {
     private final UploadedFileRepository uploadedFileRepository;
     private final UploadedFileMapper uploadedFileMapper;
     private final PdfReader pdfReader;
+    private final InputGuard inputGuard;
     private final PageGuard pageGuard;
+    private final CostSheetGuard costSheetGuard;
     private final FileIdentifier fileIdentifier;
     private final BiddingService biddingService;
     private final TermsMatcher termsMatcher;
@@ -61,6 +65,8 @@ public class UploadedFileService {
     }
 
     private UploadedFileResponse receive(String name, String contentHash, byte[] content) {
+        rejectSuspiciousName(name);
+
         UploadedFileEntity uploadedFile = read(name, contentHash, content);
         CompletableFuture<Optional<Integer>> suspiciousPage = pageGuard.findSuspiciousPage(contentsOf(uploadedFile));
         UploadedFileResponse response = prepare(uploadedFile);
@@ -71,10 +77,26 @@ public class UploadedFileService {
         return response;
     }
 
+    private void rejectSuspiciousName(String name) {
+        if (inputGuard.blocksFileName(name)) {
+            log.warn("File {} rejected: its name looks like a prompt injection", name);
+
+            throw new SuspiciousFileException("O nome do arquivo parece trazer instruções para o assistente");
+        }
+    }
+
+    private void rejectSuspiciousCostSheet(String name, CostSheetFile file) {
+        if (costSheetGuard.blocks(file.text())) {
+            log.warn("Cost sheet {} rejected: its cells look like a prompt injection", name);
+
+            throw new SuspiciousFileException("A planilha parece trazer instruções para o assistente");
+        }
+    }
+
     private void reject(String name, int page) {
         log.warn("PDF {} rejected: page {} looks like a prompt injection", name, page);
 
-        throw new SuspiciousPdfException("O PDF parece trazer instruções para o assistente");
+        throw new SuspiciousFileException("O PDF parece trazer instruções para o assistente");
     }
 
     private UploadedFileResponse prepare(UploadedFileEntity uploadedFile) {
@@ -200,6 +222,8 @@ public class UploadedFileService {
 
     private UploadedFileEntity readCostSheet(String name, String contentHash, byte[] content) {
         CostSheetFile file = costSheetReader.read(content);
+        rejectSuspiciousCostSheet(name, file);
+
         UploadedFileEntity uploadedFile = uploadedFileMapper.toEntity(name, contentHash);
         uploadedFile.setType(UploadedFileType.COST_SHEET);
         biddingService.register(file.bidding(), false)

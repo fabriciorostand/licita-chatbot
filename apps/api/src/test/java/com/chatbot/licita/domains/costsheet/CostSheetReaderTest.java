@@ -106,6 +106,18 @@ class CostSheetReaderTest {
     }
 
     @Test
+    void gathersTheTextsThatReachTheModel() throws IOException {
+        String text = reader.read(contentOf(LINHARES)).text();
+
+        assertThat(text.lines()).contains(
+                "Serviço Autônomo de Água e Esgoto de Linhares-ES",
+                "Pregão Eletrônico",
+                "Sindpd-SP/Seprosp 2026/2027",
+                "Lucro presumido"
+        ).noneMatch(String::isBlank);
+    }
+
+    @Test
     void rejectsFileThatIsNotASpreadsheet() {
         byte[] text = "Planilha em texto puro".getBytes(StandardCharsets.UTF_8);
 

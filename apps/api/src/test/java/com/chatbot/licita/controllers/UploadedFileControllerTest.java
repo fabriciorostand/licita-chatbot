@@ -9,7 +9,7 @@ import com.chatbot.licita.exceptions.GlobalHandler;
 import com.chatbot.licita.exceptions.InvalidCostSheetException;
 import com.chatbot.licita.exceptions.InvalidPdfException;
 import com.chatbot.licita.exceptions.PdfWithoutTextException;
-import com.chatbot.licita.exceptions.SuspiciousPdfException;
+import com.chatbot.licita.exceptions.SuspiciousFileException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -88,8 +88,8 @@ class UploadedFileControllerTest {
     }
 
     @Test
-    void rejectsSuspiciousPdfWithoutTellingWhy() throws Exception {
-        when(uploadedFileService.upload(any(), any())).thenThrow(new SuspiciousPdfException("suspeito"));
+    void rejectsSuspiciousFileWithoutTellingWhy() throws Exception {
+        when(uploadedFileService.upload(any(), any())).thenThrow(new SuspiciousFileException("suspeito"));
 
         mockMvc.perform(multipart("/api/files").file(file))
                 .andExpect(status().isForbidden())

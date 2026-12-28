@@ -44,8 +44,8 @@ public class GlobalHandler {
                 .build();
     }
 
-    @ExceptionHandler(SuspiciousPdfException.class)
-    public ResponseEntity<Void> handleSuspiciousPdf() {
+    @ExceptionHandler(SuspiciousFileException.class)
+    public ResponseEntity<Void> handleSuspiciousFile() {
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .build();

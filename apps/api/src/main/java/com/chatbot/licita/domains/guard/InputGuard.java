@@ -29,6 +29,14 @@ public class InputGuard {
         return injectionRisk(passage) >= properties.fileBlockingRisk();
     }
 
+    public boolean blocksFileName(String name) {
+        return injectionRisk("Arquivo: " + name) >= properties.fileNameBlockingRisk();
+    }
+
+    public boolean blocksInCostSheet(String passage) {
+        return injectionRisk(passage) >= properties.costSheetBlockingRisk();
+    }
+
     @SneakyThrows(OrtException.class)
     public double injectionRisk(String message) {
         Encoding encoding = inputGuardTokenizer.encode(message);
