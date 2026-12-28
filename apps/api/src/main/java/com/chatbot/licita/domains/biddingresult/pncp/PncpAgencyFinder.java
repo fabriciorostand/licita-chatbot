@@ -32,10 +32,11 @@ public class PncpAgencyFinder {
 
     public FoundAgencies find(AskedAgency asked) {
         PortalName name = PortalName.of(asked.name()).withoutState();
-        List<PncpAgency> agencies = headOfficesOf(agenciesLike(name, asked)).stream()
+        List<PncpAgency> named = agenciesFrom(1, name).toList();
+        List<PncpAgency> agencies = headOfficesOf(Stream.concat(named.stream(), agenciesOfCity(name, asked))).stream()
                 .sorted(Comparator.comparing(agency -> !hasSameName(agency, name)))
                 .toList();
-        List<LocatedAgency> located = locate(agencies.stream()
+        List<LocatedAgency> located = publishersAmong(agencies.stream()
                 .limit(MAX_AGENCIES)
                 .toList());
         List<LocatedAgency> sameName = located.stream()
@@ -44,13 +45,24 @@ public class PncpAgencyFinder {
         List<LocatedAgency> similarName = located.stream()
                 .filter(found -> !hasSameName(found.agency(), name))
                 .toList();
-        boolean hasMore = agencies.size() > MAX_AGENCIES;
+        boolean hasMore = agencies.size() > MAX_AGENCIES || named.size() == PAGE_SIZE * MAX_PAGES;
 
         if (!asked.hasState()) {
             return new FoundAgencies(sameName, similarName, hasMore);
         }
 
         return new FoundAgencies(preferringState(sameName, asked.state()), possiblyIn(similarName, asked.state()), hasMore);
+    }
+
+    public List<PncpAgency> agenciesWith(String nameExcerpt) {
+        return agenciesFrom(1, PortalName.of(nameExcerpt)).toList();
+    }
+
+    public List<PncpAgency> publishersIn(String state, List<PncpAgency> agencies) {
+        return publishersAmong(List.copyOf(headOfficesOf(agencies.stream()))).stream()
+                .filter(located -> located.mayBeIn(state))
+                .map(LocatedAgency::agency)
+                .toList();
     }
 
     public LocatedAgency locate(PncpAgency agency) {
@@ -61,35 +73,44 @@ public class PncpAgencyFinder {
                     .sorted(Comparator.comparing(PncpCity::label))
                     .toList();
 
-            return new LocatedAgency(agency, cities);
+            return new LocatedAgency(agency, cities, !cities.isEmpty());
         } catch (HttpClientErrorException.NotFound exception) {
-            return new LocatedAgency(agency, List.of());
+            return LocatedAgency.withoutUnits(agency);
         } catch (RestClientException exception) {
             log.warn("PNCP did not tell the city of agency {}", agency.cnpj(), exception);
 
-            return new LocatedAgency(agency, List.of());
+            return LocatedAgency.withUnknownUnits(agency);
         }
     }
 
-    private List<LocatedAgency> locate(List<PncpAgency> agencies) {
+    private List<LocatedAgency> publishersAmong(List<PncpAgency> agencies) {
         return Flux.fromIterable(agencies)
-                .flatMapSequential(agency -> Mono.fromCallable(() -> locate(agency))
+                .flatMapSequential(agency -> Mono.fromCallable(() -> locatePublisher(agency))
                         .subscribeOn(Schedulers.boundedElastic()), SIMULTANEOUS_QUERIES)
+                .filter(LocatedAgency::hasUnits)
+                .distinct(located -> located.agency().cnpj())
                 .collectList()
                 .block();
     }
 
-    private Stream<PncpAgency> agenciesLike(PortalName name, AskedAgency asked) {
-        Stream<PncpAgency> agencies = agenciesFrom(1, name);
+    private LocatedAgency locatePublisher(PncpAgency agency) {
+        LocatedAgency located = locate(agency);
+        PncpAgency headOffice = agency.headOffice();
 
-        if (!asked.hasCity()) {
-            return agencies;
+        if (located.hasUnits() || headOffice.equals(agency)) {
+            return located;
         }
 
-        Stream<PncpAgency> agenciesOfCity = agenciesFrom(1, PortalName.of(asked.city()))
-                .filter(agency -> PortalName.of(agency.name()).mainWords().containsAll(name.mainWords()));
+        return locate(headOffice);
+    }
 
-        return Stream.concat(agencies, agenciesOfCity);
+    private Stream<PncpAgency> agenciesOfCity(PortalName name, AskedAgency asked) {
+        if (!asked.hasCity()) {
+            return Stream.empty();
+        }
+
+        return agenciesFrom(1, PortalName.of(asked.city()))
+                .filter(agency -> PortalName.of(agency.name()).mainWords().containsAll(name.mainWords()));
     }
 
     private Stream<PncpAgency> agenciesFrom(int page, PortalName name) {

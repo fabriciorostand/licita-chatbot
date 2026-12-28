@@ -8,6 +8,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -52,12 +53,22 @@ public class PncpSubagent {
     }
 
     private String deliveredIn(List<Generation> answers) {
+        if (answers.stream().allMatch(this::isEmpty)) {
+            log.warn("PNCP subagent received an empty answer from the model");
+
+            return FAILED;
+        }
+
         String delivered = answers.stream()
                 .filter(this::isDelivered)
                 .map(answer -> answer.getOutput().getText())
                 .collect(Collectors.joining("\n\n"));
 
         return delivered.isEmpty() ? NOTHING_DELIVERED : delivered;
+    }
+
+    private boolean isEmpty(Generation answer) {
+        return !answer.getOutput().hasToolCalls() && !StringUtils.hasText(answer.getOutput().getText());
     }
 
     private boolean isDelivered(Generation answer) {

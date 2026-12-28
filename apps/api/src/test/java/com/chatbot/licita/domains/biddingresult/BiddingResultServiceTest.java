@@ -239,7 +239,7 @@ class BiddingResultServiceTest {
 
     private PncpPurchase purchase(int sequence) {
         return new PncpPurchase("27834977000160-1-0000" + sequence + "/2026", sequence, "000005", 2026, "001361/2025", "Pregão - Eletrônico", "Mensageria",
-                new PncpAgency(CNPJ, "SAAE"), new PncpUnit("SEDE", "ES"), null);
+                new PncpAgency(CNPJ, "SAAE"), new PncpUnit("SEDE", "ES"), null, "Divulgada no PNCP", null);
     }
 
     private PncpItemResult result(String supplier, String total, String canceledAt, int rank) {

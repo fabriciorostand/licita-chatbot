@@ -6,6 +6,7 @@ import com.chatbot.licita.domains.biddingresult.BiddingOutcomeDescription;
 import com.chatbot.licita.domains.biddingresult.OutcomeStatus;
 import com.chatbot.licita.domains.biddingresult.pncp.AskedAgency;
 import com.chatbot.licita.domains.biddingresult.pncp.FoundAgencies;
+import com.chatbot.licita.domains.biddingresult.pncp.FoundPurchases;
 import com.chatbot.licita.domains.biddingresult.pncp.LocatedAgency;
 import com.chatbot.licita.domains.biddingresult.pncp.PncpAgency;
 import com.chatbot.licita.domains.biddingresult.pncp.PncpAgencyFinder;
@@ -14,6 +15,7 @@ import com.chatbot.licita.domains.biddingresult.pncp.PncpPurchase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -24,36 +26,71 @@ public class PncpSubagentDescription {
 
     private static final int MAX_AGENCIES = 10;
     private static final int MAX_CITIES = 3;
+    private static final int MAX_PURCHASES = 30;
+    private static final String CUT_LIST = "Há órgãos demais com esse trecho, e a lista foi cortada antes do fim: "
+            + "o órgão pode existir e não ter aparecido. Use um trecho maior do nome.";
+    private static final String UNIDENTIFIED = "Nenhum certame identificado com o que foi informado.";
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final PncpAgencyFinder pncpAgencyFinder;
     private final BiddingOutcomeDescription biddingOutcomeDescription;
 
     public String describe(AskedAgency asked, FoundAgencies found) {
+        if (found.isEmpty() && found.hasMore()) {
+            return CUT_LIST;
+        }
+
         if (found.isEmpty()) {
-            return "Nenhum órgão com esse nome no cadastro. Tente outra forma do nome.";
+            return "Nenhum órgão tem esse trecho exato no nome. Tente um trecho menor e característico do mesmo nome, "
+                    + "com a cidade e o estado nos campos próprios, se o pedido informou.";
         }
 
         return Stream.of(
                         warningAbout(asked, found.sameName()),
                         listOf("Órgãos com esse nome:", found.sameName()),
                         listOf("Outros órgãos, com nome parecido:", found.similarName()),
-                        found.hasMore() ? "Há mais órgãos com nome parecido. Para vê-los, use um nome mais completo." : "")
+                        found.hasMore() ? CUT_LIST : "")
                 .filter(text -> !text.isEmpty())
                 .collect(Collectors.joining("\n\n"));
     }
 
-    public String describe(List<PncpPurchase> purchases) {
-        if (purchases.isEmpty()) {
-            return "Nenhum certame desse órgão com essa modalidade, esse número e esse ano.";
+    public String describe(FoundPurchases found) {
+        if (found.isEmpty()) {
+            return "Nenhum certame publicado com esse órgão, essa modalidade e esse ano, nem com essa UASG, se ela foi informada.";
         }
 
-        return "Certames encontrados:\n" + purchases.stream()
-                .map(this::describe)
-                .collect(Collectors.joining("\n"));
+        if (!found.matching().isEmpty()) {
+            return "Certames encontrados:\n" + listOf(found.matching());
+        }
+
+        if (!found.similar().isEmpty()) {
+            return UNIDENTIFIED + " Estes têm o objeto parecido, começando pelo mais parecido:\n" + listOf(found.similar());
+        }
+
+        int others = found.others().size();
+
+        if (others > MAX_PURCHASES) {
+            return UNIDENTIFIED + " O órgão publicou " + others
+                    + " no ano, e a lista é grande demais para mostrar. A UASG, o número, o processo ou outras palavras do objeto ajudam a achar o certo.";
+        }
+
+        return UNIDENTIFIED + " Estes são os publicados no ano:\n" + listOf(found.others());
     }
 
-    public String describe(String pncpNumber, BiddingOutcome outcome) {
-        return headerOf(pncpNumber, outcome) + "\n\n" + biddingOutcomeDescription.describe(outcome);
+    private String listOf(List<PncpPurchase> purchases) {
+        String list = purchases.stream()
+                .limit(MAX_PURCHASES)
+                .map(this::describe)
+                .collect(Collectors.joining("\n"));
+        int hidden = purchases.size() - MAX_PURCHASES;
+
+        return list + (hidden > 0 ? "\n- e mais " + hidden : "");
+    }
+
+    public String describe(String pncpNumber, String warning, BiddingOutcome outcome) {
+        String notice = warning == null || warning.isBlank() ? "" : "\nAviso: " + warning;
+
+        return headerOf(pncpNumber, outcome) + notice + "\n\n" + biddingOutcomeDescription.describe(outcome);
     }
 
     private String headerOf(String pncpNumber, BiddingOutcome outcome) {
@@ -123,6 +160,8 @@ public class PncpSubagentDescription {
         return "- " + purchase.label()
                 + ", processo " + purchase.process()
                 + ", unidade " + purchase.unit().name()
+                + ", situação " + purchase.situation()
+                + ", publicado em " + purchase.publishedAt().format(DATE)
                 + ", " + (purchase.hasResult() ? "com resultado" : "sem resultado")
                 + ", PNCP " + purchase.controlNumber() + ": " + purchase.object();
     }

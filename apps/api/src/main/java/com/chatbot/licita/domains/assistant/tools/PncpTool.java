@@ -27,7 +27,7 @@ public class PncpTool implements AssistantTool {
             + "Se a resposta pedir uma informação, procure na conversa e consulte de novo. Só pergunte ao usuário se ela não estiver lá.")
     public String searchPncp(
             @ToolParam(description = "O pedido em uma frase, com tudo que o usuário disse sobre a licitação, nesta mensagem ou antes: "
-                    + "órgão, cidade, estado, modalidade, número e ano. Não inclua o que ele não disse.") String request,
+                    + "órgão, unidade, UASG, cidade, estado, modalidade, número, processo, objeto e ano. Não inclua o que ele não disse.") String request,
             @ToolParam(required = false, description = BIDDING_NUMBER + ", quando for um deles") Integer bidding,
             ToolContext toolContext) {
         ChatRequestContext chatRequest = ChatRequestContext.of(toolContext);

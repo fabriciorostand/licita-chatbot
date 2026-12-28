@@ -4,6 +4,7 @@ import com.chatbot.licita.domains.biddingresult.BiddingOutcome;
 import com.chatbot.licita.domains.biddingresult.BiddingResultService;
 import com.chatbot.licita.domains.biddingresult.OutcomeStatus;
 import com.chatbot.licita.domains.biddingresult.pncp.AskedAgency;
+import com.chatbot.licita.domains.biddingresult.pncp.AskedPurchase;
 import com.chatbot.licita.domains.biddingresult.pncp.PncpAgencyFinder;
 import com.chatbot.licita.domains.biddingresult.pncp.PncpPurchaseSearch;
 import com.chatbot.licita.domains.chat.ChatRequestContext;
@@ -28,9 +29,10 @@ public class PncpSubagentTools {
     private final BiddingResultService biddingResultService;
     private final PncpSubagentDescription pncpSubagentDescription;
 
-    @Tool(description = "Procura órgãos no cadastro do PNCP pelo nome. Devolve nome, CNPJ, cidade e estado.")
+    @Tool(description = "Procura órgãos no cadastro do PNCP por um trecho do nome. Só acha o trecho exato, com as mesmas palavras e na mesma ordem: "
+            + "um trecho curto e característico acha mais do que o nome inteiro. Devolve nome, CNPJ, cidade e estado.")
     public String searchAgencies(
-            @ToolParam(description = "Nome do órgão por extenso, sem sigla") String name,
+            @ToolParam(description = "Trecho do nome do órgão, por extenso e sem sigla") String name,
             @ToolParam(required = false, description = "Cidade do órgão, se o pedido informou") String city,
             @ToolParam(required = false, description = "Sigla do estado do órgão, se o pedido informou") String state) {
         AskedAgency asked = new AskedAgency(name, city, state);
@@ -38,18 +40,25 @@ public class PncpSubagentTools {
         return consult(() -> pncpSubagentDescription.describe(asked, pncpAgencyFinder.find(asked)));
     }
 
-    @Tool(description = "Procura os certames de um órgão com um número. Devolve número, processo, unidade, objeto, se há resultado e o número do PNCP.")
+    @Tool(description = "Procura os certames de um órgão pelo número, pelo processo ou pelo objeto. Se nenhum bater, mostra os que o órgão publicou no ano. "
+            + "Devolve número, processo, unidade, situação, data, objeto, se há resultado e o número do PNCP.")
     public String searchBiddings(
             @ToolParam(description = "CNPJ do órgão, como veio de searchAgencies") String cnpj,
             @ToolParam(description = "Pregão, Pregão Eletrônico, Concorrência ou outra modalidade") String modality,
-            @ToolParam(description = "Número do certame, sem o ano") String number,
-            @ToolParam(description = "Ano do certame, com quatro dígitos") int year) {
-        return consult(() -> pncpSubagentDescription.describe(pncpPurchaseSearch.find(cnpj, modality, number, year)));
+            @ToolParam(description = "Ano do certame, com quatro dígitos") int year,
+            @ToolParam(required = false, description = "Número do certame, sem o ano, se o pedido informou") String number,
+            @ToolParam(required = false, description = "Número do processo administrativo, se o pedido informou") String process,
+            @ToolParam(required = false, description = "O que está sendo contratado, com as palavras do pedido, se ele informou") String object,
+            @ToolParam(required = false, description = "Código UASG da unidade, se o pedido informou") String uasg) {
+        AskedPurchase asked = new AskedPurchase(cnpj, uasg, modality, number, process, object, year);
+
+        return consult(() -> pncpSubagentDescription.describe(pncpPurchaseSearch.find(asked)));
     }
 
     @Tool(returnDirect = true, resultConverter = PlainTextConverter.class, description = "Entrega o certame, com os vencedores, itens e preços quando já publicados, e encerra o pedido.")
     public String deliverBidding(
             @ToolParam(description = "Número do PNCP por inteiro, como veio de searchBiddings ou do pedido") String pncpNumber,
+            @ToolParam(required = false, description = "Aviso sobre a escolha, como a existência de um certame igual que foi anulado") String warning,
             ToolContext toolContext) {
         BiddingOutcome outcome = biddingResultService.outcomeOf(pncpNumber);
 
@@ -57,7 +66,7 @@ public class PncpSubagentTools {
             ChatRequestContext.of(toolContext).addPublished(outcome.bidding());
         }
 
-        return pncpSubagentDescription.describe(pncpNumber, outcome);
+        return pncpSubagentDescription.describe(pncpNumber, warning, outcome);
     }
 
     @Tool(returnDirect = true, resultConverter = PlainTextConverter.class, description = "Pede o que falta para achar o certame, ou avisa que ele não foi achado, e encerra o pedido.")

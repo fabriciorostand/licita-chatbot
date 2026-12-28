@@ -29,6 +29,7 @@ public interface PncpApi {
     @Cacheable(PURCHASES_CACHE)
     @GetExchange("/consulta/v1/contratacoes/publicacao")
     Optional<PncpPurchasePage> purchasesOf(@RequestParam("cnpj") String cnpj,
+                                           @RequestParam(value = "codigoUnidadeAdministrativa", required = false) String unit,
                                            @RequestParam("codigoModalidadeContratacao") int modality,
                                            @RequestParam("dataInicial") @DateTimeFormat(pattern = "yyyyMMdd") LocalDate start,
                                            @RequestParam("dataFinal") @DateTimeFormat(pattern = "yyyyMMdd") LocalDate end,

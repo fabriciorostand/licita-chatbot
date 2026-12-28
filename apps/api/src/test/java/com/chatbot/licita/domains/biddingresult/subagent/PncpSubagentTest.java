@@ -7,7 +7,9 @@ import com.chatbot.licita.domains.biddingresult.BiddingOutcome;
 import com.chatbot.licita.domains.biddingresult.BiddingOutcomeDescription;
 import com.chatbot.licita.domains.biddingresult.BiddingResultService;
 import com.chatbot.licita.domains.biddingresult.OutcomeStatus;
+import com.chatbot.licita.domains.biddingresult.pncp.AskedPurchase;
 import com.chatbot.licita.domains.biddingresult.pncp.FoundAgencies;
+import com.chatbot.licita.domains.biddingresult.pncp.FoundPurchases;
 import com.chatbot.licita.domains.biddingresult.pncp.PncpAgencyFinder;
 import com.chatbot.licita.domains.biddingresult.pncp.PncpPurchaseSearch;
 import io.micrometer.observation.ObservationRegistry;
@@ -48,7 +50,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -88,7 +89,7 @@ class PncpSubagentTest {
         model.reset();
         chatMemory.clear("pncp-" + CHAT);
         when(pncpAgencyFinder.find(any())).thenReturn(new FoundAgencies(List.of(), List.of(), false));
-        when(pncpPurchaseSearch.find(anyString(), anyString(), anyString(), anyInt())).thenReturn(List.of());
+        when(pncpPurchaseSearch.find(any(AskedPurchase.class))).thenReturn(FoundPurchases.others(List.of()));
         when(biddingResultService.outcomeOf(anyString())).thenReturn(BiddingOutcome.without(OutcomeStatus.NOT_FOUND));
     }
 
@@ -152,6 +153,15 @@ class PncpSubagentTest {
         assertThat(pncpSubagent.consult(chatRequest(CHAT), REQUEST))
                 .startsWith("O certame ainda não foi entregue: a consulta terminou sem resposta.")
                 .doesNotContain("Inventada");
+    }
+
+    @Test
+    void warnsWhenTheModelAnswersNothingInsteadOfAskingForMoreInformation() {
+        model.calls(searchAgencies()).answers("");
+
+        assertThat(pncpSubagent.consult(chatRequest(CHAT), REQUEST))
+                .startsWith("A consulta não foi concluída por uma falha do nosso lado")
+                .doesNotContain("Refaça o pedido");
     }
 
     @Test

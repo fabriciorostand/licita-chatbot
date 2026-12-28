@@ -112,7 +112,7 @@ class PncpApiLimitTest {
     }
 
     private Optional<PncpPurchasePage> purchases(PncpApi pncpApi, int page) {
-        return pncpApi.purchasesOf(CNPJ, 6, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31), page, 50);
+        return pncpApi.purchasesOf(CNPJ, null, 6, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31), page, 50);
     }
 
     private void refuse(int times, int status) {

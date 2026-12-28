@@ -10,7 +10,11 @@ public record PncpAgency(
 ) {
 
     public String root() {
-        return cnpj.substring(0, 8);
+        return new Cnpj(cnpj).root();
+    }
+
+    public PncpAgency headOffice() {
+        return new PncpAgency(new Cnpj(cnpj).headOffice().text(), name);
     }
 
 }

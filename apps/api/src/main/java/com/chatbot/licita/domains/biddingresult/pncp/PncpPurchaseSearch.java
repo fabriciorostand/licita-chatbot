@@ -11,9 +11,9 @@ import reactor.core.scheduler.Schedulers;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -32,7 +32,7 @@ public class PncpPurchaseSearch {
     private static final int QUERIES_AT_ONCE = 4;
 
     private final PncpApi pncpApi;
-    private final PncpAgencySearch pncpAgencySearch;
+    private final PncpPublisherSearch pncpPublisherSearch;
     private final PncpPurchaseMatcher pncpPurchaseMatcher;
     private final Clock clock;
 
@@ -41,20 +41,38 @@ public class PncpPurchaseSearch {
             return List.of();
         }
 
-        return Optional.ofNullable(bidding.getAgencyCnpj())
-                .or(() -> pncpAgencySearch.cnpjOf(bidding.getAgencyName()))
-                .map(cnpj -> find(bidding, cnpj))
-                .orElse(List.of());
+        return firstFound(pncpPublisherSearch.publishersOf(bidding), publisher -> find(bidding, publisher));
     }
 
-    public List<PncpPurchase> find(String cnpj, String modalityName, String number, int year) {
-        return findByModality(modalityName, modality ->
-                pncpPurchaseMatcher.withNumber(number, year, purchasesDuring(periodsOf(year, modality), cnpj, modality)));
+    public FoundPurchases find(AskedPurchase asked) {
+        List<PncpPurchase> published = new ArrayList<>();
+        List<PncpPurchase> matching = findByModality(asked.modality(), modality -> {
+            List<PncpPurchase> purchases = purchasesDuring(periodsOf(asked.year(), modality), asked.cnpj(), asked.unit(), modality);
+            List<PncpPurchase> distinct = pncpPurchaseMatcher.distinctIn(asked.year(), purchases);
+            published.addAll(distinct);
+
+            return pncpPurchaseMatcher.matching(asked, distinct);
+        });
+
+        if (!matching.isEmpty()) {
+            return FoundPurchases.matching(matching);
+        }
+
+        List<PncpPurchase> similar = pncpPurchaseMatcher.similar(asked, published);
+
+        return similar.isEmpty() ? FoundPurchases.others(published) : FoundPurchases.similar(similar);
     }
 
-    private List<PncpPurchase> find(BiddingEntity bidding, String cnpj) {
-        return findByModality(bidding.getModality(), modality -> firstFound(periodsOf(bidding), period ->
-                pncpPurchaseMatcher.matching(bidding, purchasesDuring(acceptedPeriods(period, modality), cnpj, modality))));
+    private List<PncpPurchase> find(BiddingEntity bidding, PncpPublisher publisher) {
+        List<PncpPurchase> found = findByModality(bidding.getModality(), modality -> firstFound(periodsOf(bidding), period -> {
+            List<Period> periods = acceptedPeriods(period, modality);
+
+            return pncpPurchaseMatcher.matching(bidding, purchasesDuring(periods, publisher.cnpj(), publisher.unit(), modality));
+        }));
+
+        return found.stream()
+                .filter(purchase -> !publisher.onlySameProcess() || pncpPurchaseMatcher.hasProcess(purchase, bidding.getProcessNumber()))
+                .toList();
     }
 
     private List<PncpPurchase> findByModality(String modalityName, Function<PncpModality, List<PncpPurchase>> search) {
@@ -87,9 +105,9 @@ public class PncpPurchaseSearch {
                 .orElse(List.of());
     }
 
-    private List<PncpPurchase> purchasesDuring(List<Period> periods, String cnpj, PncpModality modality) {
+    private List<PncpPurchase> purchasesDuring(List<Period> periods, String cnpj, String unit, PncpModality modality) {
         return Flux.fromIterable(periods)
-                .flatMapSequential(period -> Mono.fromCallable(() -> purchasesFrom(1, cnpj, modality.id(), period).toList())
+                .flatMapSequential(period -> Mono.fromCallable(() -> purchasesFrom(1, cnpj, unit, modality.id(), period).toList())
                         .subscribeOn(Schedulers.boundedElastic()), QUERIES_AT_ONCE)
                 .flatMapIterable(purchases -> purchases)
                 .collectList()
@@ -139,12 +157,12 @@ public class PncpPurchaseSearch {
                 .map(period -> period.until(today));
     }
 
-    private Stream<PncpPurchase> purchasesFrom(int page, String cnpj, int modality, Period period) {
-        return pncpApi.purchasesOf(cnpj, modality, period.start(), period.end(), page, PAGE_SIZE)
+    private Stream<PncpPurchase> purchasesFrom(int page, String cnpj, String unit, int modality, Period period) {
+        return pncpApi.purchasesOf(cnpj, unit, modality, period.start(), period.end(), page, PAGE_SIZE)
                 .stream()
                 .flatMap(found -> Stream.concat(
                         found.purchases().stream(),
-                        found.remainingPages() == 0 ? Stream.empty() : purchasesFrom(page + 1, cnpj, modality, period)));
+                        found.remainingPages() == 0 ? Stream.empty() : purchasesFrom(page + 1, cnpj, unit, modality, period)));
     }
 
 }

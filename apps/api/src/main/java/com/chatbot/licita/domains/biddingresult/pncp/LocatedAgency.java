@@ -2,7 +2,15 @@ package com.chatbot.licita.domains.biddingresult.pncp;
 
 import java.util.List;
 
-public record LocatedAgency(PncpAgency agency, List<PncpCity> cities) {
+public record LocatedAgency(PncpAgency agency, List<PncpCity> cities, boolean hasUnits) {
+
+    public static LocatedAgency withoutUnits(PncpAgency agency) {
+        return new LocatedAgency(agency, List.of(), false);
+    }
+
+    public static LocatedAgency withUnknownUnits(PncpAgency agency) {
+        return new LocatedAgency(agency, List.of(), true);
+    }
 
     public boolean isIn(String state) {
         return cities.stream().anyMatch(city -> city.isIn(state));
@@ -17,7 +25,7 @@ public record LocatedAgency(PncpAgency agency, List<PncpCity> cities) {
                 .filter(city -> city.isIn(state))
                 .toList();
 
-        return new LocatedAgency(agency, citiesOfState);
+        return new LocatedAgency(agency, citiesOfState, hasUnits);
     }
 
 }
