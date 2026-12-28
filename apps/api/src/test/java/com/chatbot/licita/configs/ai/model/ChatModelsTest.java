@@ -95,7 +95,7 @@ class ChatModelsTest {
         return ((OpenAiChatOptions) chatModel.getOptions()).getReasoningEffort();
     }
 
-    private ConfigurableApplicationContext start(String... properties) {
+    static ConfigurableApplicationContext start(String... properties) {
         return new SpringApplicationBuilder(Models.class)
                 .web(WebApplicationType.NONE)
                 .properties(

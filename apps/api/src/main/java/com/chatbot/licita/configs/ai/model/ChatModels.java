@@ -59,9 +59,9 @@ public class ChatModels {
     private ChatModel create(LlmCallSettings settings) {
         return switch (settings.provider()) {
             case OLLAMA -> ollama(settings);
-            case OPENAI -> openAi(openAiProperties, openAiChatProperties, settings);
-            case GROQ -> openAi(groqProperties, groqChatProperties, settings);
-            case OPENROUTER -> openAi(openRouterProperties, openRouterChatProperties, settings);
+            case OPENAI -> openAi(openAiProperties, openAiChatProperties, settings).build();
+            case GROQ -> openAi(groqProperties, groqChatProperties, settings).build();
+            case OPENROUTER -> openRouter(settings);
             case ANTHROPIC -> anthropic(settings.model());
             case GEMINI -> gemini(settings.model());
         };
@@ -106,7 +106,13 @@ public class ChatModels {
         return new ThinkOption.ThinkLevel(reasoningEffort);
     }
 
-    private ChatModel openAi(OpenAiCommonProperties connection, OpenAiChatProperties chat, LlmCallSettings settings) {
+    private ChatModel openRouter(LlmCallSettings settings) {
+        return openAi(openRouterProperties, openRouterChatProperties, settings)
+                .httpClientBuilderCustomizer(client -> client.interceptor(new OpenRouterReasoningInterceptor()))
+                .build();
+    }
+
+    private OpenAiChatModel.Builder openAi(OpenAiCommonProperties connection, OpenAiChatProperties chat, LlmCallSettings settings) {
         String reasoningEffort = Optional.ofNullable(settings.reasoningEffort())
                 .orElse(chat.getReasoningEffort());
 
@@ -120,8 +126,7 @@ public class ChatModels {
                         .model(settings.model())
                         .reasoningEffort(reasoningEffort)
                         .build())
-                .observationRegistry(observationRegistry)
-                .build();
+                .observationRegistry(observationRegistry);
     }
 
     private ChatModel anthropic(String model) {
