@@ -28,6 +28,7 @@ public class CostSheetReader {
     private static final int FIRST_ROLE_ROW = 5;
     private static final int FIRST_ITEM_ROW = 5;
     private static final int FIRST_TAX_ROW = 10;
+    private static final int MAX_CHARACTERS = 100_000;
 
     public boolean canRead(byte[] content) {
         return FileMagic.valueOf(content) == FileMagic.OOXML;
@@ -35,10 +36,18 @@ public class CostSheetReader {
 
     public CostSheetFile read(byte[] content) {
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(content))) {
-            return new CostSheetFile(biddingOf(workbook.getSheet("Resumo")), costSheetOf(workbook));
+            return withinLimit(new CostSheetFile(biddingOf(workbook.getSheet("Resumo")), costSheetOf(workbook)));
         } catch (IOException | UnsupportedFileFormatException | POIXMLException exception) {
             throw new InvalidCostSheetException("O arquivo não pôde ser lido como planilha", exception);
         }
+    }
+
+    private CostSheetFile withinLimit(CostSheetFile file) {
+        if (file.text().length() > MAX_CHARACTERS) {
+            throw new InvalidCostSheetException("A planilha passou do limite de " + MAX_CHARACTERS + " caracteres");
+        }
+
+        return file;
     }
 
     private CostSheetEntity costSheetOf(XSSFWorkbook workbook) {

@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -115,6 +116,24 @@ class CostSheetReaderTest {
                 "Sindpd-SP/Seprosp 2026/2027",
                 "Lucro presumido"
         ).noneMatch(String::isBlank);
+    }
+
+    @Test
+    void rejectsSpreadsheetWithTooMuchText() throws IOException {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(contentOf(TEMPLATE)));
+             ByteArrayOutputStream content = new ByteArrayOutputStream()) {
+            Sheet items = workbook.getSheet("Outros custos");
+
+            for (int row = 4; row < 8; row++) {
+                items.getRow(row).getCell(0).setCellValue("a".repeat(30_000));
+            }
+
+            workbook.write(content);
+
+            assertThatThrownBy(() -> reader.read(content.toByteArray()))
+                    .isInstanceOf(InvalidCostSheetException.class)
+                    .hasMessageContaining("limite");
+        }
     }
 
     @Test
