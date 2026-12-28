@@ -343,7 +343,7 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
         <TypingIndicator />
       ) : (
         <div className={`markdown${message.error ? ' markdown--error' : ''}`}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img', 'a']} unwrapDisallowed>
             {message.content}
           </ReactMarkdown>
         </div>
