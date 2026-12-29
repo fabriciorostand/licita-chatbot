@@ -1,3 +1,14 @@
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-17-23A559?logo=openjdk&amp;logoColor=white" alt="Java" />
+  <img src="https://img.shields.io/badge/Spring_Boot-4.2.0-23A559?logo=springboot&amp;logoColor=white" alt="Spring Boot" />
+  <img src="https://img.shields.io/badge/React-19-23A559?logo=react&amp;logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-6.0-23A559?logo=typescript&amp;logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-8-23A559?logo=vite&amp;logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/PostgreSQL-17-23A559?logo=postgresql&amp;logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Ollama-000000?logo=ollama&amp;logoColor=white" alt="Ollama" />
+  <img src="https://img.shields.io/badge/Docker-1D63ED?logo=docker&amp;logoColor=white" alt="Docker" />
+</p>
+
 ## Sobre
 
 O Licita Chatbot é um assistente especializado que auxilia e otimiza o fluxo de trabalho de licitantes em contratações públicas.
@@ -11,33 +22,10 @@ O Licita Chatbot é um assistente especializado que auxilia e otimiza o fluxo de
 - **Busca na legislação** (leis, decretos e instruções normativas, vigentes e revogadas) e em certames parecidos já registrados na base.
 - **Reúne o material de uma petição** — impugnação do edital ou pedido de esclarecimento — com os dados do certame e da empresa.
 
-## Harness
-
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 30}}}%%
-flowchart LR
-  subgraph H[Harness]
-    G[Guardrail] -->|liberada| A[Assistente]
-    G --->|bloqueada| R[Recusa]
-    A --> S[Subagente PNCP<br/>4 ferramentas]
-    A --> E[Edital e TR<br/>5 ferramentas]
-    A --> C[Custos e lances<br/>4 ferramentas]
-    A --> P[Empresa e petição<br/>3 ferramentas]
-    A --> L[Leis e similares<br/>3 ferramentas]
-  end
-  S --> API[API do PNCP]
-  S --> DB[(PostgreSQL)]
-  E --> DB
-  C --> DB
-  P --> DB
-  L --> DB
-  U[Usuário Input] --> G
-```
-
 ## Pré-requisitos
 
 - **Docker e Docker Compose** (para subir banco, Ollama e API). O `docker-compose.yaml` reserva GPU NVIDIA para o Ollama — sem GPU, ajuste o serviço `ollama`.
-- Para rodar sem Docker: **JDK 21**, **Node.js LTS atual** e um **PostgreSQL com pgvector** acessível.
+- Para rodar sem Docker: **JDK 17**, **Node.js LTS atual** e um **PostgreSQL com pgvector** acessível.
 
 ## Configuração
 
@@ -83,6 +71,29 @@ npm install
 npm run dev
 ```
 
+## Harness
+
+```mermaid
+%%{init: {"flowchart": {"rankSpacing": 30}}}%%
+flowchart LR
+  subgraph H[Harness]
+    G[Guardrail] -->|liberada| A[Assistente]
+    G --->|bloqueada| R[Recusa]
+    A --> S[Subagente PNCP<br/>4 ferramentas]
+    A --> E[Edital e TR<br/>5 ferramentas]
+    A --> C[Custos e lances<br/>4 ferramentas]
+    A --> P[Empresa e petição<br/>3 ferramentas]
+    A --> L[Leis e similares<br/>3 ferramentas]
+  end
+  S --> API[API do PNCP]
+  S --> DB[(PostgreSQL)]
+  E --> DB
+  C --> DB
+  P --> DB
+  L --> DB
+  U[Usuário Input] --> G
+```
+
 ## Testes e avaliações
 
 ```bash
@@ -101,8 +112,16 @@ docker compose -f docker/docker-compose.evals.yaml up -d   # Ollama de avaliaç�
 ./mvnw test -Dtest=RagEval -Deval.matrix=evals/smoke.json
 ```
 
+## Observabilidade
+
+O sistema utiliza Langfuse para rastrear conversas e chamadas de IA via OpenTelemetry (OTLP). Cada interação gera uma trace completa contendo a requisição do chat, chamadas ao modelo, ferramentas acionadas, buscas vetoriais e resultados de avaliações (eval).
+
+O perfil langfuse já vem habilitado por padrão no Docker. Para uso local, defina ```SPRING_PROFILES_ACTIVE=langfuse``` e configure ```LANGFUSE_BASE_URL```, ```LANGFUSE_PUBLIC_KEY``` e ```LANGFUSE_SECRET_KEY``` no .env.
+
+**Observação:** Com dados reais, como as traces armazenam perguntas, respostas e informações da empresa, é recomendado o uso de uma instância própria (self-hosted) do Langfuse.
+
 ## Tecnologias
 
-- **Backend:** Java 21, Spring Boot 4, Spring AI 2, PostgreSQL + pgvector (Flyway), PDFBox, Apache POI, Langfuse/OpenTelemetry
+- **Backend:** Java 17, Spring Boot 4, Spring AI 2, PostgreSQL + pgvector (Flyway), PDFBox, Apache POI, Langfuse/OpenTelemetry
 - **Front:** React 19, TypeScript, Vite 8, react-markdown
 - **IA:** Ollama (local) e provedores em nuvem (OpenRouter, Gemini, OpenAI, Anthropic, Groq), embeddings `bge-m3`
