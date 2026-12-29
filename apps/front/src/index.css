@@ -1,60 +1,70 @@
-:root {
-  --sans: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --mono: ui-monospace, Consolas, 'Courier New', monospace;
+@import "tailwindcss";
 
-  font-family: var(--sans);
-  color-scheme: dark;
-  color: #e6eef5;
-  background-color: #061422;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@theme {
+  --font-sans: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, Consolas, 'Courier New', monospace;
+
+  --animate-progress-appear: progress-appear 0.2s ease-out;
+  --animate-typing-bounce: typing-bounce 1.2s ease-in-out infinite;
+  --animate-staged-spin: staged-spin 0.7s linear infinite;
+  --animate-attach-menu-in: attach-menu-in 0.15s ease;
+
+  @keyframes progress-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes typing-bounce {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+      transform: translateY(0);
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes staged-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes attach-menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    color: #e6eef5;
+    background-color: #061422;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: normal;
+  }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-}
+  body,
+  #root {
+    min-height: 100dvh;
+  }
 
-body {
-  min-height: 100dvh;
-}
-
-#root {
-  min-height: 100dvh;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--sans);
-  font-weight: 600;
-}
-
-p {
-  margin: 0;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-::selection {
-  background: rgba(34, 211, 238, 0.35);
+  ::selection {
+    background: rgba(34, 211, 238, 0.35);
+  }
 }

@@ -28,7 +28,39 @@ import {
   type MessageStreamChunk,
   type UploadedFileType,
 } from './lib/api'
-import './App.css'
+
+const focusRingClasses =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee]'
+
+const iconButtonClasses = `flex-none size-9 grid place-items-center p-0 border-0 rounded-lg bg-transparent text-[#9db8cc] cursor-pointer transition-[background-color,color] duration-200 ease-[ease] hover:bg-[rgba(56,189,248,0.12)] hover:text-[#eaf5fb] ${focusRingClasses}`
+
+const stagedFileActionClasses = `flex-none size-[26px] grid place-items-center p-0 border-0 rounded-[7px] bg-transparent text-[#9db8cc] cursor-pointer transition-[background-color,color] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.14)] enabled:hover:text-[#eaf5fb] disabled:opacity-40 disabled:cursor-not-allowed ${focusRingClasses}`
+
+const scrollbarClasses =
+  '[scrollbar-width:thin] [scrollbar-color:#1e4a5e_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#1e4a5e] [&::-webkit-scrollbar-track]:bg-transparent'
+
+const markdownClasses = [
+  '[&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+  '[&_p]:mt-0 [&_p]:mb-3',
+  '[&_h1]:mt-5 [&_h1]:mb-2.5 [&_h1]:text-[24px] [&_h1]:leading-[1.3] [&_h1]:font-semibold [&_h1]:text-[#f0f7fc]',
+  '[&_h2]:mt-5 [&_h2]:mb-2.5 [&_h2]:text-[21px] [&_h2]:leading-[1.3] [&_h2]:font-semibold [&_h2]:text-[#f0f7fc]',
+  '[&_h3]:mt-5 [&_h3]:mb-2.5 [&_h3]:text-[18px] [&_h3]:leading-[1.3] [&_h3]:font-semibold [&_h3]:text-[#f0f7fc]',
+  '[&_h4]:mt-5 [&_h4]:mb-2.5 [&_h4]:text-[16px] [&_h4]:leading-[1.3] [&_h4]:font-bold [&_h4]:text-[#f0f7fc]',
+  '[&_ul]:mt-0 [&_ul]:mb-3 [&_ul]:pl-6 [&_ul]:list-disc [&_ul_ul]:list-[circle] [&_ul_ul_ul]:list-[square]',
+  '[&_ol]:mt-0 [&_ol]:mb-3 [&_ol]:pl-6 [&_ol]:list-decimal',
+  '[&_li]:my-1',
+  '[&_li>p]:mb-1.5',
+  '[&_a]:text-[#38bdf8] [&_a]:underline [&_a]:underline-offset-2',
+  '[&_strong]:font-bold [&_strong]:text-[#f0f7fc]',
+  '[&_blockquote]:mt-0 [&_blockquote]:mb-3 [&_blockquote]:pl-3.5 [&_blockquote]:border-l-[3px] [&_blockquote]:border-l-[rgba(34,211,238,0.45)] [&_blockquote]:text-[#a9c0d4]',
+  '[&_code]:font-mono [&_code]:text-[0.88em] [&_code]:py-0.5 [&_code]:px-1.5 [&_code]:rounded-[4px] [&_code]:bg-[rgba(148,197,255,0.12)] [&_code]:text-[#bae6fd] [&_code]:[overflow-wrap:anywhere]',
+  '[&_pre]:mt-0 [&_pre]:mb-3 [&_pre]:py-3.5 [&_pre]:px-4 [&_pre]:overflow-x-auto [&_pre]:border [&_pre]:border-[rgba(148,163,184,0.18)] [&_pre]:rounded-lg [&_pre]:bg-[#0a1f31]',
+  '[&_pre_code]:p-0 [&_pre_code]:bg-transparent [&_pre_code]:text-[#dbe7f0] [&_pre_code]:[overflow-wrap:normal]',
+  '[&_table]:block [&_table]:max-w-full [&_table]:mt-0 [&_table]:mb-3 [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[14px]',
+  '[&_th]:py-1.5 [&_th]:px-2.5 [&_th]:border [&_th]:border-[rgba(148,163,184,0.25)] [&_th]:text-left [&_th]:bg-[rgba(148,197,255,0.08)] [&_th]:font-bold [&_th]:text-[#f0f7fc]',
+  '[&_td]:py-1.5 [&_td]:px-2.5 [&_td]:border [&_td]:border-[rgba(148,163,184,0.25)] [&_td]:text-left',
+  '[&_hr]:my-4 [&_hr]:border-x-0 [&_hr]:border-b-0 [&_hr]:border-t [&_hr]:border-t-[rgba(148,163,184,0.25)]',
+].join(' ')
 
 interface ChatMessage {
   id: string
@@ -148,7 +180,7 @@ function SendIcon() {
   )
 }
 
-function PlusIcon() {
+function PlusIcon({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -160,6 +192,7 @@ function PlusIcon() {
       strokeLinecap="round"
       aria-hidden="true"
       focusable="false"
+      className={className}
     >
       <path d="M12 5v14" />
       <path d="M5 12h14" />
@@ -325,15 +358,30 @@ function PanelIcon() {
   )
 }
 
-function ProgressIndicator({ progress }: { progress: string }) {
+function ProgressIndicator({
+  progress,
+  stacked,
+}: {
+  progress: string
+  stacked: boolean
+}) {
   return (
-    <div className="progress-indicator" role="status">
-      <span className="typing-indicator" aria-hidden="true">
-        <span />
-        <span />
-        <span />
+    <div
+      className={`flex items-center gap-3 ${stacked ? 'mt-3' : ''}`}
+      role="status"
+    >
+      <span
+        className="inline-flex flex-none items-center gap-1.5 px-0.5 py-2"
+        aria-hidden="true"
+      >
+        <span className="size-2 animate-typing-bounce rounded-full bg-[#67e8f9] motion-reduce:animate-none" />
+        <span className="size-2 animate-typing-bounce rounded-full bg-[#67e8f9] [animation-delay:150ms] motion-reduce:animate-none" />
+        <span className="size-2 animate-typing-bounce rounded-full bg-[#67e8f9] [animation-delay:300ms] motion-reduce:animate-none" />
       </span>
-      <span key={progress} className="progress-text">
+      <span
+        key={progress}
+        className="min-w-0 animate-progress-appear text-[15px] leading-[1.5] text-[#9db8cc] motion-reduce:animate-none"
+      >
         {progress}
       </span>
     </div>
@@ -342,9 +390,11 @@ function ProgressIndicator({ progress }: { progress: string }) {
 
 function AssistantMessage({ message }: { message: ChatMessage }) {
   return (
-    <div className="assistant-content">
+    <div className="w-full max-w-full px-1 py-0.5 text-[16px] leading-[1.7] text-[#dbe7f0]">
       {message.content.trim() && (
-        <div className={`markdown${message.error ? ' markdown--error' : ''}`}>
+        <div
+          className={`${markdownClasses}${message.error ? ' text-[#fda4af]' : ''}`}
+        >
           <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img', 'a']} unwrapDisallowed>
             {message.content}
           </ReactMarkdown>
@@ -352,15 +402,23 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
       )}
 
       {message.pending && message.progress && (
-        <ProgressIndicator progress={message.progress} />
+        <ProgressIndicator
+          progress={message.progress}
+          stacked={message.content.trim().length > 0}
+        />
       )}
 
       {message.sources && message.sources.length > 0 && (
-        <div className="message-sources">
+        <div className="mt-3.5 border-t border-[rgba(148,163,184,0.18)] pt-3 text-[13px] text-[#8fa6ba]">
           <span>Fontes:</span>
-          <ul>
+          <ul className="mt-1.5 mb-0 list-disc pl-[18px]">
             {message.sources.map((source, index) => (
-              <li key={`${source}-${index}`}>{source}</li>
+              <li
+                key={`${source}-${index}`}
+                className="mt-1 [overflow-wrap:anywhere]"
+              >
+                {source}
+              </li>
             ))}
           </ul>
         </div>
@@ -1079,19 +1137,28 @@ function App() {
 
   return (
     <div
-      className={`chat-shell${isSidebarOpen ? ' chat-shell--sidebar-open' : ' chat-shell--sidebar-closed'}`}
+      className="relative flex h-dvh flex-row text-[#e6eef5] [background:radial-gradient(ellipse_85%_45%_at_68%_-8%,rgba(20,95,118,0.55),transparent_62%),radial-gradient(ellipse_55%_35%_at_15%_-6%,rgba(22,76,102,0.35),transparent_65%),linear-gradient(180deg,#0d2735_0%,#081a29_38%,#061422_100%)]"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onDragEnd={handleDragEnd}
     >
-      <aside className="sidebar" aria-label="Conversas">
-        <div className="sidebar-top">
-          <span className="sidebar-brand">Licitai</span>
+      <aside
+        className={`min-h-0 w-[280px] flex-none flex-col border-r border-[rgba(45,180,210,0.25)] bg-[linear-gradient(180deg,#0a1f31_0%,#061422_100%)] px-3 py-3.5 max-[860px]:fixed max-[860px]:inset-y-0 max-[860px]:left-0 max-[860px]:z-40 max-[860px]:w-[min(85vw,300px)] max-[860px]:shadow-[12px_0_32px_rgba(0,0,0,0.45)] max-[860px]:transition-transform max-[860px]:duration-200 max-[860px]:ease-[ease] ${
+          isSidebarOpen
+            ? 'flex max-[860px]:translate-x-0'
+            : 'hidden max-[860px]:flex max-[860px]:translate-x-[-105%]'
+        }`}
+        aria-label="Conversas"
+      >
+        <div className="flex items-center justify-between gap-2 px-1 pt-0.5 pb-3">
+          <span className="text-[17px] font-semibold tracking-[-0.01em] text-[#e8f2f8]">
+            Licitai
+          </span>
           <button
             type="button"
-            className="icon-button"
+            className={iconButtonClasses}
             onClick={() => setIsSidebarOpen(false)}
             aria-label="Fechar barra lateral"
           >
@@ -1101,7 +1168,7 @@ function App() {
 
         <button
           type="button"
-          className="new-chat-button"
+          className={`flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[15px] text-[#dbe7f0] cursor-pointer transition-[background-color] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.12)] disabled:opacity-[0.55] disabled:cursor-not-allowed ${focusRingClasses}`}
           onClick={handleNewChat}
           disabled={isStreaming || isLoadingHistory}
         >
@@ -1109,21 +1176,28 @@ function App() {
           <span>Novo chat</span>
         </button>
 
-        <div className="chat-list-section">
-          <h2 className="chat-list-heading">Recentes</h2>
-          <nav className="chat-list" aria-label="Conversas anteriores">
+        <div className="mt-[18px] flex min-h-0 flex-1 flex-col">
+          <h2 className="m-0 px-3 pb-2 text-[12px] font-semibold text-[#8fa6ba]">
+            Recentes
+          </h2>
+          <nav
+            className={`min-h-0 flex-1 overflow-y-auto ${scrollbarClasses}`}
+            aria-label="Conversas anteriores"
+          >
             {isLoadingChats && chats.length === 0 ? (
-              <p className="chat-list-status">Carregando conversas…</p>
+              <p className="m-0 px-3 py-2 text-[13px] leading-[1.5] text-[#8fa6ba]">
+                Carregando conversas…
+              </p>
             ) : chats.length === 0 ? (
               <>
-                <p className="chat-list-status">
+                <p className="m-0 px-3 py-2 text-[13px] leading-[1.5] text-[#8fa6ba]">
                   {chatsError ??
                     'Nenhuma conversa ainda. Envie uma mensagem para começar.'}
                 </p>
                 {chatsError && (
                   <button
                     type="button"
-                    className="chat-list-retry"
+                    className={`mx-3 mt-1 mb-0 cursor-pointer border-0 bg-transparent px-0.5 py-1 text-[13px] text-[#67e8f9] underline underline-offset-[3px] ${focusRingClasses}`}
                     onClick={() => {
                       setIsLoadingChats(true)
                       void refreshChats().finally(() =>
@@ -1137,16 +1211,16 @@ function App() {
               </>
             ) : (
               <>
-                <ul className="chat-list-items">
+                <ul className="m-0 list-none p-0">
                   {chats.map((chat) => (
                     <li key={chat.chatId}>
                       <button
                         type="button"
-                        className={`chat-list-item${
+                        className={`block w-full cursor-pointer rounded-lg border-0 px-3 py-[9px] text-left text-[14px] transition-[background-color] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.1)] disabled:cursor-not-allowed ${
                           chat.chatId === activeChatId
-                            ? ' chat-list-item--active'
-                            : ''
-                        }`}
+                            ? 'bg-[#123043] text-[#f0f7fc]'
+                            : 'bg-transparent text-[#c8d9e6]'
+                        } ${focusRingClasses}`}
                         onClick={() => void handleOpenChat(chat.chatId)}
                         disabled={isStreaming || isLoadingHistory}
                         aria-current={
@@ -1157,7 +1231,7 @@ function App() {
                         }
                         title={chatTitle(chat) || undefined}
                       >
-                        <span className="chat-list-item-title">
+                        <span className="block truncate">
                           {chatTitle(chat)}
                         </span>
                       </button>
@@ -1165,7 +1239,7 @@ function App() {
                   ))}
                 </ul>
                 {chatsError && (
-                  <p className="chat-list-status chat-list-status--error">
+                  <p className="m-0 px-3 py-2 text-[13px] leading-[1.5] text-[#fda4af]">
                     {chatsError}
                   </p>
                 )}
@@ -1178,17 +1252,17 @@ function App() {
       {isSidebarOpen && (
         <button
           type="button"
-          className="sidebar-backdrop"
+          className="hidden max-[860px]:block max-[860px]:fixed max-[860px]:inset-0 max-[860px]:z-30 max-[860px]:border-0 max-[860px]:bg-[rgba(2,8,14,0.62)] max-[860px]:p-0 max-[860px]:cursor-pointer"
           aria-label="Fechar barra lateral"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      <div className="chat-area">
-        <header className="chat-header">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex flex-none items-center gap-2.5 border-b border-[rgba(45,180,200,0.25)] bg-[rgba(6,18,30,0.35)] px-4 py-2.5">
           <button
             type="button"
-            className="icon-button"
+            className={iconButtonClasses}
             onClick={() => setIsSidebarOpen((open) => !open)}
             aria-expanded={isSidebarOpen}
             aria-label={
@@ -1197,225 +1271,280 @@ function App() {
           >
             <MenuIcon />
           </button>
-          <span className="chat-header-title">
+          <span className="min-w-0 truncate text-[15px] font-semibold text-[#e8f2f8]">
             {activeChat && chatTitle(activeChat)
               ? chatTitle(activeChat)
               : 'Licitai'}
           </span>
         </header>
 
-        <main className="chat-main">
-        <div className="messages-scroll">
-          <div className="messages-column">
-            {messages.length === 0 ? (
-              <div className="welcome">
-                <h1>Como posso ajudar?</h1>
-                {isLoadingHistory && (
-                  <p className="welcome-loading">Carregando conversa…</p>
-                )}
-              </div>
-            ) : (
-              messages.map((message) =>
-                message.role === 'user' ? (
-                  <div key={message.id} className="message message--user">
-                    <div className="user-bubble">
-                      {message.files && message.files.length > 0 && (
-                        <ul
-                          className={`message-files${message.content ? '' : ' message-files--only'}`}
-                        >
-                          {message.files.map((file) => (
-                            <li key={file.id} className="message-file">
-                              <FileIcon />
-                              <span>{file.name}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {message.content}
-                    </div>
-                  </div>
-                ) : (
-                  <div key={message.id} className="message message--assistant">
-                    <AssistantMessage message={message} />
-                  </div>
-                ),
-              )
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-        </div>
-      </main>
-
-      <footer className="composer-area">
-        <div className="composer-column">
-          {notice && messages.length > 0 && (
-            <p className="composer-notice" role="status">
-              {notice}
-            </p>
-          )}
-
-          <form className="composer-form" onSubmit={handleSubmit}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsx"
-              multiple
-              hidden
-              onChange={handleFileInputChange}
-            />
-            <div className="composer-field">
-              {attachNotice && (
-                <p className="attach-notice" role="status">
-                  {attachNotice}
-                </p>
-              )}
-
-              {input.length >= MAX_MESSAGE_CHARACTERS && (
-                <p className="attach-notice" role="status">
-                  A mensagem chegou ao limite de 8.000 caracteres. Se você colou
-                  um texto maior, o final foi cortado.
-                </p>
-              )}
-
-              {stagedFiles.length > 0 && (
-                <ul className="staged-files" aria-label="Arquivos anexados">
-                  {stagedFiles.map((staged) => (
-                    <li
-                      key={staged.localId}
-                      className={`staged-file${staged.status === 'error' ? ' staged-file--error' : ''}`}
-                      title={
-                        staged.status === 'error'
-                          ? staged.errorMessage
-                          : undefined
-                      }
-                    >
-                      {staged.status === 'uploading' ? (
-                        <span
-                          className="staged-file-spinner"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <FileIcon />
-                      )}
-                      <span className="staged-file-name">{staged.name}</span>
-                      <span className="staged-file-detail">
-                        {staged.status === 'uploading'
-                          ? 'Enviando…'
-                          : staged.status === 'error'
-                            ? (staged.errorMessage ?? 'Erro ao enviar')
-                            : staged.type === 'COST_SHEET'
-                              ? `${formatFileSize(staged.file.size)} • Planilha de custos`
-                              : `${formatFileSize(staged.file.size)}${staged.pageCount ? ` • ${staged.pageCount} ${staged.pageCount === 1 ? 'pág.' : 'págs.'}` : ''}`}
-                      </span>
-                      {staged.status === 'error' && (
-                        <button
-                          type="button"
-                          className="staged-file-action"
-                          onClick={() => retryStagedFile(staged.localId)}
-                          disabled={isComposerBlocked}
-                          aria-label={`Tentar enviar ${staged.name} de novo`}
-                        >
-                          <RetryIcon />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="staged-file-action"
-                        onClick={() => removeStagedFile(staged.localId)}
-                        disabled={isComposerBlocked}
-                        aria-label={`Remover ${staged.name}`}
-                      >
-                        <CloseIcon />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <div className="composer-input-row">
-                <div className="attach-wrap" ref={attachMenuRef}>
-                  <button
-                    type="button"
-                    className={`attach-button${isAttachMenuOpen ? ' attach-button--open' : ''}`}
-                    onClick={() => setIsAttachMenuOpen((open) => !open)}
-                    disabled={isComposerBlocked}
-                    aria-haspopup="menu"
-                    aria-expanded={isAttachMenuOpen}
-                    aria-label="Adicionar arquivos"
-                  >
-                    <PlusIcon />
-                  </button>
-                  {isAttachMenuOpen && (
-                    <div
-                      className="attach-menu"
-                      role="menu"
-                      aria-label="Ações de anexo"
-                    >
-                      <button
-                        type="button"
-                        className="attach-menu-item"
-                        role="menuitem"
-                        onClick={openFilePicker}
-                      >
-                        <PaperclipIcon />
-                        <span className="attach-menu-item-text">
-                          <span>Adicionar arquivos</span>
-                          <span className="attach-menu-item-subtitle">
-                            PDF ou planilha (.xlsx) de até 20 MB
-                          </span>
-                        </span>
-                      </button>
-                    </div>
+        <main className="flex min-h-0 flex-1">
+          <div className={`flex-1 overflow-y-auto ${scrollbarClasses}`}>
+            <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col gap-7 px-6 pt-12 pb-9 max-[640px]:gap-[22px] max-[640px]:px-4 max-[640px]:pt-7 max-[640px]:pb-6">
+              {messages.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+                  <h1 className="m-0 text-[clamp(26px,4vw,38px)] font-semibold tracking-[-0.02em] text-[#e8f2f8]">
+                    Como posso ajudar?
+                  </h1>
+                  {isLoadingHistory && (
+                    <p className="mt-4 text-[14px] text-[#8fa6ba]">
+                      Carregando conversa…
+                    </p>
                   )}
                 </div>
-
-                <label htmlFor="chat-input" className="sr-only">
-                  Escreva sua mensagem
-                </label>
-                <textarea
-                  ref={textareaRef}
-                  id="chat-input"
-                  value={input}
-                  onChange={(event) => setInput(event.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Escreva sua mensagem..."
-                  maxLength={MAX_MESSAGE_CHARACTERS}
-                  rows={1}
-                  disabled={isLoadingHistory}
-                  autoComplete="off"
-                />
-              </div>
+              ) : (
+                messages.map((message) =>
+                  message.role === 'user' ? (
+                    <div key={message.id} className="flex w-full justify-end">
+                      <div className="max-w-[min(75%,640px)] rounded-[16px_16px_6px_16px] border border-[rgba(56,189,248,0.3)] bg-[#123043] px-4 py-3 text-[16px] leading-[1.55] whitespace-pre-wrap text-[#eaf5fb] [overflow-wrap:anywhere] max-[640px]:max-w-[88%]">
+                        {message.files && message.files.length > 0 && (
+                          <ul
+                            className={`mt-0 list-none p-0 [&>li+li]:mt-1.5 ${message.content ? 'mb-2' : 'mb-0'}`}
+                          >
+                            {message.files.map((file) => (
+                              <li
+                                key={file.id}
+                                className="flex items-center gap-2 rounded-lg border border-[rgba(103,232,249,0.22)] bg-[rgba(103,232,249,0.08)] px-2.5 py-1.5 text-[13px] leading-[1.4] text-[#a5f3fc]"
+                              >
+                                <FileIcon />
+                                <span className="[overflow-wrap:anywhere]">
+                                  {file.name}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {message.content}
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      key={message.id}
+                      className="flex w-full justify-start"
+                    >
+                      <AssistantMessage message={message} />
+                    </div>
+                  ),
+                )
+              )}
+              <div ref={messagesEndRef} />
             </div>
+          </div>
+        </main>
 
-            <button
-              type="submit"
-              className="send-button"
-              aria-label="Enviar mensagem"
-              disabled={!canSend}
+        <footer className="flex-none border-t border-[rgba(45,180,200,0.5)] bg-[rgba(6,18,30,0.72)] px-6 pt-[18px] pb-3.5 max-[640px]:px-3 max-[640px]:pt-3.5 max-[640px]:pb-2.5">
+          <div className="mx-auto w-full max-w-[880px]">
+            {notice && messages.length > 0 && (
+              <p
+                className="mx-0.5 mt-3 mb-0 text-[13px] leading-[1.5] text-[#fda4af] max-[640px]:text-[12px]"
+                role="status"
+              >
+                {notice}
+              </p>
+            )}
+
+            <form
+              className="flex items-center gap-2.5 max-[640px]:gap-1.5"
+              onSubmit={handleSubmit}
             >
-              <SendIcon />
-            </button>
-          </form>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsx"
+                multiple
+                hidden
+                onChange={handleFileInputChange}
+              />
+              <div className="min-w-0 flex-1 rounded-lg border border-[rgba(34,180,210,0.65)] bg-[#081826] p-3 transition-[border-color,box-shadow] duration-200 ease-[ease] focus-within:border-[rgba(103,232,249,0.9)] focus-within:shadow-[0_0_0_3px_rgba(34,211,238,0.14)] max-[640px]:px-3.5 max-[640px]:py-3">
+                {attachNotice && (
+                  <p
+                    className="mt-0 mb-2.5 text-[13px] leading-[1.5] text-[#fda4af]"
+                    role="status"
+                  >
+                    {attachNotice}
+                  </p>
+                )}
 
-          <p className="disclaimer">
-            <span aria-hidden="true">•</span> O chatbot pode cometer erros.
-            Verifique informações importantes.
-          </p>
+                {input.length >= MAX_MESSAGE_CHARACTERS && (
+                  <p
+                    className="mt-0 mb-2.5 text-[13px] leading-[1.5] text-[#fda4af]"
+                    role="status"
+                  >
+                    A mensagem chegou ao limite de 8.000 caracteres. Se você colou
+                    um texto maior, o final foi cortado.
+                  </p>
+                )}
 
-          {notice && messages.length === 0 && (
-            <p className="composer-notice" role="status">
-              {notice}
+                {stagedFiles.length > 0 && (
+                  <ul
+                    className="m-0 mb-2.5 flex list-none flex-wrap gap-2 p-0"
+                    aria-label="Arquivos anexados"
+                  >
+                    {stagedFiles.map((staged) => {
+                      const isStagedError = staged.status === 'error'
+                      return (
+                        <li
+                          key={staged.localId}
+                          className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-[#123043] py-[7px] pr-2 pl-2.5 text-[13px] leading-[1.4] text-[#dbe7f0] [&_svg]:flex-none ${
+                            isStagedError
+                              ? 'border-[rgba(253,164,175,0.45)] [&_svg]:text-[#fda4af]'
+                              : 'border-[rgba(56,189,248,0.28)] [&_svg]:text-[#67e8f9]'
+                          }`}
+                          title={
+                            isStagedError ? staged.errorMessage : undefined
+                          }
+                        >
+                          {staged.status === 'uploading' ? (
+                            <span
+                              className="size-3.5 flex-none animate-staged-spin rounded-full border-2 border-[rgba(103,232,249,0.25)] border-t-[#67e8f9] motion-reduce:animate-none"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <FileIcon />
+                          )}
+                          <span className="max-w-[180px] truncate max-[640px]:max-w-[120px]">
+                            {staged.name}
+                          </span>
+                          <span
+                            className={`flex-none text-[12px] whitespace-nowrap ${
+                              isStagedError
+                                ? 'max-w-[220px] overflow-hidden text-ellipsis text-[#fda4af]'
+                                : 'text-[#8fa6ba]'
+                            }`}
+                          >
+                            {staged.status === 'uploading'
+                              ? 'Enviando…'
+                              : isStagedError
+                                ? (staged.errorMessage ?? 'Erro ao enviar')
+                                : staged.type === 'COST_SHEET'
+                                  ? `${formatFileSize(staged.file.size)} • Planilha de custos`
+                                  : `${formatFileSize(staged.file.size)}${staged.pageCount ? ` • ${staged.pageCount} ${staged.pageCount === 1 ? 'pág.' : 'págs.'}` : ''}`}
+                          </span>
+                          {isStagedError && (
+                            <button
+                              type="button"
+                              className={stagedFileActionClasses}
+                              onClick={() => retryStagedFile(staged.localId)}
+                              disabled={isComposerBlocked}
+                              aria-label={`Tentar enviar ${staged.name} de novo`}
+                            >
+                              <RetryIcon />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className={stagedFileActionClasses}
+                            onClick={() => removeStagedFile(staged.localId)}
+                            disabled={isComposerBlocked}
+                            aria-label={`Remover ${staged.name}`}
+                          >
+                            <CloseIcon />
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+
+                <div className="flex items-start gap-2">
+                  <div className="relative flex-none" ref={attachMenuRef}>
+                    <button
+                      type="button"
+                      className={`grid size-9 place-items-center rounded-full border border-[rgba(56,189,248,0.35)] bg-[rgba(56,189,248,0.06)] p-0 text-[#67e8f9] cursor-pointer transition-[background-color,color,opacity] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.16)] enabled:hover:text-[#a5f3fc] disabled:opacity-40 disabled:cursor-not-allowed ${focusRingClasses}`}
+                      onClick={() => setIsAttachMenuOpen((open) => !open)}
+                      disabled={isComposerBlocked}
+                      aria-haspopup="menu"
+                      aria-expanded={isAttachMenuOpen}
+                      aria-label="Adicionar arquivos"
+                    >
+                      <PlusIcon
+                        className={`transition-transform duration-200 ease-[ease] motion-reduce:transition-none ${isAttachMenuOpen ? 'rotate-45' : ''}`}
+                      />
+                    </button>
+                    {isAttachMenuOpen && (
+                      <div
+                        className="absolute bottom-[calc(100%_+_10px)] left-0 z-40 min-w-[214px] animate-attach-menu-in rounded-xl border border-[rgba(45,180,210,0.35)] bg-[#0a1f31] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.5)] motion-reduce:animate-none"
+                        role="menu"
+                        aria-label="Ações de anexo"
+                      >
+                        <button
+                          type="button"
+                          className={`flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-[9px] text-left text-[14px] text-[#dbe7f0] cursor-pointer transition-[background-color] duration-200 ease-[ease] hover:bg-[rgba(56,189,248,0.12)] [&_svg]:flex-none [&_svg]:text-[#67e8f9] ${focusRingClasses}`}
+                          role="menuitem"
+                          onClick={openFilePicker}
+                        >
+                          <PaperclipIcon />
+                          <span className="flex flex-col gap-px">
+                            <span>Adicionar arquivos</span>
+                            <span className="text-[12px] text-[#8fa6ba]">
+                              PDF ou planilha (.xlsx) de até 20 MB
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <label htmlFor="chat-input" className="sr-only">
+                    Escreva sua mensagem
+                  </label>
+                  <textarea
+                    ref={textareaRef}
+                    id="chat-input"
+                    className="m-0 block max-h-[200px] min-h-9 w-full min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0.5 py-1.5 text-[16px] leading-[1.5] text-[#eaf5fb] outline-none placeholder:text-[#71869b] disabled:opacity-[0.6]"
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Escreva sua mensagem..."
+                    maxLength={MAX_MESSAGE_CHARACTERS}
+                    rows={1}
+                    disabled={isLoadingHistory}
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className={`grid size-11 flex-none place-items-center rounded-lg border-0 bg-transparent p-0 text-[#22d3ee] cursor-pointer transition-[color,opacity,transform,translate] duration-200 ease-[ease] enabled:hover:translate-x-0.5 enabled:hover:text-[#67e8f9] disabled:opacity-30 disabled:cursor-not-allowed max-[640px]:size-10 ${focusRingClasses}`}
+                aria-label="Enviar mensagem"
+                disabled={!canSend}
+              >
+                <SendIcon />
+              </button>
+            </form>
+
+            <p className="mx-0.5 mt-3 mb-0 text-[13px] leading-[1.5] text-[#93a9bd] max-[640px]:text-[12px]">
+              <span className="mr-1.5" aria-hidden="true">
+                •
+              </span>{' '}
+              O chatbot pode cometer erros. Verifique informações importantes.
             </p>
-          )}
-        </div>
+
+            {notice && messages.length === 0 && (
+              <p
+                className="mx-0.5 mt-3 mb-0 text-[13px] leading-[1.5] text-[#fda4af] max-[640px]:text-[12px]"
+                role="status"
+              >
+                {notice}
+              </p>
+            )}
+          </div>
         </footer>
       </div>
 
       {isDraggingOver && (
-        <div className="drop-overlay" aria-hidden="true">
+        <div
+          className="pointer-events-none absolute inset-3 z-[60] flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[rgba(103,232,249,0.75)] bg-[rgba(6,20,32,0.82)] p-6 text-center text-[#a5f3fc]"
+          aria-hidden="true"
+        >
           <UploadIcon />
-          <p className="drop-overlay-title">Solte os arquivos para adicionar</p>
-          <p className="drop-overlay-subtitle">Apenas PDFs ou planilhas (.xlsx) de até 20 MB</p>
+          <p className="m-0 text-[17px] font-semibold text-[#eaf5fb]">
+            Solte os arquivos para adicionar
+          </p>
+          <p className="m-0 text-[13px] text-[#8fa6ba]">
+            Apenas PDFs ou planilhas (.xlsx) de até 20 MB
+          </p>
         </div>
       )}
     </div>
