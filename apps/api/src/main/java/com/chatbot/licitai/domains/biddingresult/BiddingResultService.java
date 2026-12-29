@@ -1,0 +1,142 @@
+package com.chatbot.licitai.domains.biddingresult;
+
+import com.chatbot.licitai.domains.bidding.BiddingDetails;
+import com.chatbot.licitai.domains.bidding.BiddingEntity;
+import com.chatbot.licitai.domains.bidding.BiddingRepository;
+import com.chatbot.licitai.domains.bidding.BiddingService;
+import com.chatbot.licitai.domains.biddingresult.pncp.PncpApi;
+import com.chatbot.licitai.domains.biddingresult.pncp.PncpControlNumber;
+import com.chatbot.licitai.domains.biddingresult.pncp.PncpPurchase;
+import com.chatbot.licitai.domains.biddingresult.pncp.PncpPurchaseSearch;
+import com.chatbot.licitai.domains.biddingresult.pncp.PncpWinner;
+import com.chatbot.licitai.domains.biddingresult.pncp.PncpWinners;
+import com.chatbot.licitai.exceptions.InPersonBiddingsUnavailableException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
+
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BiddingResultService {
+
+    private final BiddingRepository biddingRepository;
+    private final BiddingService biddingService;
+    private final BiddingResultRepository biddingResultRepository;
+    private final PncpPurchaseSearch pncpPurchaseSearch;
+    private final PncpApi pncpApi;
+    private final PncpWinners pncpWinners;
+
+    @Transactional
+    public BiddingOutcome outcomeOf(BiddingEntity bidding) {
+        List<BiddingResultEntity> saved = savedResultsOf(bidding);
+
+        if (!saved.isEmpty()) {
+            return BiddingOutcome.published(saved);
+        }
+
+        return consult(() -> outcomeOf(pncpPurchaseSearch.find(bidding), purchase -> bidding));
+    }
+
+    @Transactional
+    public BiddingOutcome outcomeOf(String pncpNumber) {
+        return PncpControlNumber.of(pncpNumber)
+                .map(this::outcomeOf)
+                .orElse(BiddingOutcome.without(OutcomeStatus.NOT_FOUND));
+    }
+
+    private BiddingOutcome outcomeOf(PncpControlNumber controlNumber) {
+        List<BiddingResultEntity> saved = biddingRepository.findFirstByPncpNumberOrderByCreatedAt(controlNumber.text())
+                .map(this::savedResultsOf)
+                .orElse(List.of());
+
+        if (!saved.isEmpty()) {
+            return BiddingOutcome.published(saved);
+        }
+
+        return consult(() -> {
+            PncpPurchase purchase = pncpApi.purchaseOf(controlNumber.cnpj(), controlNumber.year(), controlNumber.sequence());
+
+            return outcomeOf(List.of(purchase), this::register);
+        });
+    }
+
+    private BiddingOutcome outcomeOf(List<PncpPurchase> purchases, Function<PncpPurchase, BiddingEntity> biddingOf) {
+        if (purchases.isEmpty()) {
+            return BiddingOutcome.without(OutcomeStatus.NOT_FOUND);
+        }
+
+        for (PncpPurchase purchase : purchases) {
+            List<PncpWinner> winners = pncpWinners.of(purchase);
+
+            if (!winners.isEmpty()) {
+                return BiddingOutcome.published(save(biddingOf.apply(purchase), purchase, winners));
+            }
+        }
+
+        return BiddingOutcome.withoutWinner(purchases);
+    }
+
+    private BiddingOutcome consult(Supplier<BiddingOutcome> consultation) {
+        try {
+            return consultation.get();
+        } catch (HttpClientErrorException.NotFound exception) {
+            return BiddingOutcome.without(OutcomeStatus.NOT_FOUND);
+        } catch (InPersonBiddingsUnavailableException exception) {
+            log.warn("PNCP did not list the in-person biddings", exception);
+
+            return BiddingOutcome.without(OutcomeStatus.IN_PERSON_UNAVAILABLE);
+        } catch (RestClientException exception) {
+            log.warn("PNCP did not answer", exception);
+
+            return BiddingOutcome.without(OutcomeStatus.UNAVAILABLE);
+        }
+    }
+
+    private BiddingEntity register(PncpPurchase purchase) {
+        return biddingService.registerPublished(BiddingDetails.of(purchase));
+    }
+
+    private List<BiddingResultEntity> savedResultsOf(BiddingEntity bidding) {
+        return biddingResultRepository.findAllByBiddingIdOrderByItemNumber(bidding.getId());
+    }
+
+    private List<BiddingResultEntity> save(BiddingEntity bidding, PncpPurchase purchase, List<PncpWinner> winners) {
+        List<BiddingResultEntity> saved = savedResultsOf(bidding);
+
+        if (!saved.isEmpty()) {
+            return saved;
+        }
+
+        biddingService.confirm(bidding, BiddingDetails.of(purchase), purchase.controlNumber());
+
+        List<BiddingResultEntity> results = winners.stream()
+                .map(winner -> toEntity(bidding, winner))
+                .toList();
+
+        return biddingResultRepository.saveAll(results);
+    }
+
+    private BiddingResultEntity toEntity(BiddingEntity bidding, PncpWinner winner) {
+        BiddingResultEntity result = new BiddingResultEntity();
+        result.setBidding(bidding);
+        result.setItemNumber(winner.item().number());
+        result.setItemDescription(winner.item().description());
+        result.setWinnerName(winner.result().supplierName());
+        result.setWinnerDocument(winner.result().supplierDocument());
+        result.setQuantity(winner.result().quantity());
+        result.setUnitPrice(winner.result().unitPrice());
+        result.setTotalPrice(winner.result().totalPrice());
+        result.setResultDate(winner.result().date());
+
+        return result;
+    }
+
+}

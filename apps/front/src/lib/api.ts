@@ -2,8 +2,27 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 ).replace(/\/$/, '')
 
-export const CHAT_ID_STORAGE_KEY = 'licita-chat-id'
-export const FAILED_MESSAGE_STORAGE_KEY = 'licita-failed-message'
+const LEGACY_CHAT_ID_STORAGE_KEY = 'licita-chat-id'
+const LEGACY_FAILED_MESSAGE_STORAGE_KEY = 'licita-failed-message'
+
+export const CHAT_ID_STORAGE_KEY = 'licitai-chat-id'
+export const FAILED_MESSAGE_STORAGE_KEY = 'licitai-failed-message'
+
+function migrateLegacyStorageKey(legacyKey: string, key: string) {
+  const legacyValue = localStorage.getItem(legacyKey)
+  if (legacyValue === null) return
+
+  if (localStorage.getItem(key) === null) {
+    localStorage.setItem(key, legacyValue)
+  }
+  localStorage.removeItem(legacyKey)
+}
+
+migrateLegacyStorageKey(LEGACY_CHAT_ID_STORAGE_KEY, CHAT_ID_STORAGE_KEY)
+migrateLegacyStorageKey(
+  LEGACY_FAILED_MESSAGE_STORAGE_KEY,
+  FAILED_MESSAGE_STORAGE_KEY,
+)
 
 /** Status retornado pela API quando a geração do título da primeira mensagem falha. */
 export const TITLE_GENERATION_FAILED_STATUS = 502

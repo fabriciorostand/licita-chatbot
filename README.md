@@ -11,7 +11,7 @@
 
 ## Sobre
 
-O Licita Chatbot é um assistente especializado que auxilia e otimiza o fluxo de trabalho de licitantes em contratações públicas.
+O Licitai é um assistente especializado que auxilia e otimiza o fluxo de trabalho de licitantes em contratações públicas.
 
 ## Funcionalidades
 
@@ -50,7 +50,7 @@ docker compose -f docker/docker-compose.yaml up --build
 ```
 
 - API: `http://localhost:8080`
-- PostgreSQL: `localhost:5433` (banco `licita-db`)
+- PostgreSQL: `localhost:5433` (banco `licitai-db`)
 - Ollama: `http://localhost:11434`
 
 O front não está no compose; suba-o separadamente (abaixo) e ele fala com a API pela variável `VITE_API_URL` (padrão `http://localhost:8080`).
@@ -62,7 +62,7 @@ O front não está no compose; suba-o separadamente (abaixo) e ele fala com a AP
 docker compose -f docker/docker-compose.yaml up -d db ollama
 
 # API (em apps/api) — aponte para o banco no host:
-# SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/licita-db
+# SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/licitai-db
 # SPRING_DATASOURCE_USERNAME=root  /  SPRING_DATASOURCE_PASSWORD=root
 ./mvnw spring-boot:run
 
@@ -105,7 +105,7 @@ npm run lint
 npm run build
 ```
 
-As avaliações (`apps/api/src/test/java/com/chatbot/licita/evals/`) rodam contra conjuntos com arquivos reais e fictícios de editais e planilhas (`src/test/resources/evals/`), com matriz `smoke`/`prod` e relatório em `target/evals/`:
+As avaliações (`apps/api/src/test/java/com/chatbot/licitai/evals/`) rodam contra conjuntos com arquivos reais e fictícios de editais e planilhas (`src/test/resources/evals/`), com matriz `smoke`/`prod` e relatório em `target/evals/`:
 
 ```bash
 docker compose -f docker/docker-compose.evals.yaml up -d   # Ollama de avaliação na porta 11435

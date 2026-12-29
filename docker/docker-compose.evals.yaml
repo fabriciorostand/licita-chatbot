@@ -1,4 +1,4 @@
-name: licita-evals
+name: licitai-evals
 
 services:
   ollama:
@@ -19,5 +19,5 @@ services:
 
 volumes:
   ollama.models:
-    name: licita_ollama.models
+    name: licitai_ollama.models
     external: true
