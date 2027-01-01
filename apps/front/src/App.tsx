@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -8,7 +9,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
   ApiError,
@@ -32,35 +33,8 @@ import {
 const focusRingClasses =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee]'
 
-const iconButtonClasses = `flex-none size-9 grid place-items-center p-0 border-0 rounded-lg bg-transparent text-[#9db8cc] cursor-pointer transition-[background-color,color] duration-200 ease-[ease] hover:bg-[rgba(56,189,248,0.12)] hover:text-[#eaf5fb] ${focusRingClasses}`
-
-const stagedFileActionClasses = `flex-none size-[26px] grid place-items-center p-0 border-0 rounded-[7px] bg-transparent text-[#9db8cc] cursor-pointer transition-[background-color,color] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.14)] enabled:hover:text-[#eaf5fb] disabled:opacity-40 disabled:cursor-not-allowed ${focusRingClasses}`
-
-const scrollbarClasses =
-  '[scrollbar-width:thin] [scrollbar-color:#1e4a5e_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#1e4a5e] [&::-webkit-scrollbar-track]:bg-transparent'
-
-const markdownClasses = [
-  '[&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
-  '[&_p]:mt-0 [&_p]:mb-3',
-  '[&_h1]:mt-5 [&_h1]:mb-2.5 [&_h1]:text-[24px] [&_h1]:leading-[1.3] [&_h1]:font-semibold [&_h1]:text-[#f0f7fc]',
-  '[&_h2]:mt-5 [&_h2]:mb-2.5 [&_h2]:text-[21px] [&_h2]:leading-[1.3] [&_h2]:font-semibold [&_h2]:text-[#f0f7fc]',
-  '[&_h3]:mt-5 [&_h3]:mb-2.5 [&_h3]:text-[18px] [&_h3]:leading-[1.3] [&_h3]:font-semibold [&_h3]:text-[#f0f7fc]',
-  '[&_h4]:mt-5 [&_h4]:mb-2.5 [&_h4]:text-[16px] [&_h4]:leading-[1.3] [&_h4]:font-bold [&_h4]:text-[#f0f7fc]',
-  '[&_ul]:mt-0 [&_ul]:mb-3 [&_ul]:pl-6 [&_ul]:list-disc [&_ul_ul]:list-[circle] [&_ul_ul_ul]:list-[square]',
-  '[&_ol]:mt-0 [&_ol]:mb-3 [&_ol]:pl-6 [&_ol]:list-decimal',
-  '[&_li]:my-1',
-  '[&_li>p]:mb-1.5',
-  '[&_a]:text-[#38bdf8] [&_a]:underline [&_a]:underline-offset-2',
-  '[&_strong]:font-bold [&_strong]:text-[#f0f7fc]',
-  '[&_blockquote]:mt-0 [&_blockquote]:mb-3 [&_blockquote]:pl-3.5 [&_blockquote]:border-l-[3px] [&_blockquote]:border-l-[rgba(34,211,238,0.45)] [&_blockquote]:text-[#a9c0d4]',
-  '[&_code]:font-mono [&_code]:text-[0.88em] [&_code]:py-0.5 [&_code]:px-1.5 [&_code]:rounded-[4px] [&_code]:bg-[rgba(148,197,255,0.12)] [&_code]:text-[#bae6fd] [&_code]:[overflow-wrap:anywhere]',
-  '[&_pre]:mt-0 [&_pre]:mb-3 [&_pre]:py-3.5 [&_pre]:px-4 [&_pre]:overflow-x-auto [&_pre]:border [&_pre]:border-[rgba(148,163,184,0.18)] [&_pre]:rounded-lg [&_pre]:bg-[#0a1f31]',
-  '[&_pre_code]:p-0 [&_pre_code]:bg-transparent [&_pre_code]:text-[#dbe7f0] [&_pre_code]:[overflow-wrap:normal]',
-  '[&_table]:block [&_table]:max-w-full [&_table]:mt-0 [&_table]:mb-3 [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[14px]',
-  '[&_th]:py-1.5 [&_th]:px-2.5 [&_th]:border [&_th]:border-[rgba(148,163,184,0.25)] [&_th]:text-left [&_th]:bg-[rgba(148,197,255,0.08)] [&_th]:font-bold [&_th]:text-[#f0f7fc]',
-  '[&_td]:py-1.5 [&_td]:px-2.5 [&_td]:border [&_td]:border-[rgba(148,163,184,0.25)] [&_td]:text-left',
-  '[&_hr]:my-4 [&_hr]:border-x-0 [&_hr]:border-b-0 [&_hr]:border-t [&_hr]:border-t-[rgba(148,163,184,0.25)]',
-].join(' ')
+const iconButtonClasses = `icon-button ${focusRingClasses}`
+const stagedFileActionClasses = `file-action ${iconButtonClasses}`
 
 interface ChatMessage {
   id: string
@@ -90,7 +64,7 @@ interface StagedFile {
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024
 
 function chatTitle(chat: ChatResponse): string {
-  return chat.title?.trim() ?? ''
+  return chat.title?.trim() || 'Conversa sem título'
 }
 
 function readFailedMessageDraft(): FailedMessageDraft | null {
@@ -165,17 +139,43 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
 }
 
-function SendIcon() {
+function Brand() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M3.4 20.4 21.85 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87l.01 6.53Z" />
+    <span className="brand">
+      <img src="/favicon.svg" alt="" width="30" height="30" />
+      <span>Licit<span className="text-[#67e8f9]">AI</span></span>
+    </span>
+  )
+}
+
+const suggestions = [
+  {
+    label: 'Analisar edital',
+    prompt: 'Quais são os requisitos de habilitação e os prazos deste edital?',
+    icon: 'M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4',
+  },
+  {
+    label: 'Consultar PNCP',
+    prompt: 'Busque no PNCP os resultados e os preços do certame ',
+    icon: 'M16.5 16.5 21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Z',
+  },
+  {
+    label: 'Simular lance',
+    prompt: 'Com base na planilha de custos, qual seria o lucro para um lance de R$ ',
+    icon: 'M5 2h14v20H5zM9 6h6M9 11h.1m2.9 0h.1m2.9 0h.1M9 14.5h.1m2.9 0h.1m2.9 0V18M9 18h.1m2.9 0h.1',
+  },
+  {
+    label: 'Consultar legislação',
+    prompt: 'O que diz a legislação de licitações sobre ',
+    icon: 'M12 3v18m-5 0h10M3 7l9-2 9 2M5 7l-3 8h6L5 7Zm14 0-3 8h6l-3-8ZM2 15q3 4 6 0m8 0q3 4 6 0',
+  },
+]
+
+function LineIcon({ path }: { path: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
     </svg>
   )
 }
@@ -307,14 +307,13 @@ function NewChatIcon() {
       height="20"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      focusable="false"
     >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      <path d="M11 4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-3" />
+      <path d="m9 15 .8-3.6 7.6-7.6a1.98 1.98 0 0 1 2.8 2.8l-7.6 7.6L9 15Z" />
     </svg>
   )
 }
@@ -358,54 +357,45 @@ function PanelIcon() {
   )
 }
 
-function ProgressIndicator({
-  progress,
-  stacked,
-}: {
-  progress: string
-  stacked: boolean
-}) {
+function TaskStatus({ children }: { children: string }) {
   return (
-    <div
-      className={`flex items-center gap-3 ${stacked ? 'mt-3' : ''}`}
-      role="status"
-    >
-      <span
-        className="inline-flex flex-none items-center gap-1.5 px-0.5 py-2"
-        aria-hidden="true"
-      >
-        <span className="size-2 animate-typing-bounce rounded-full bg-[#67e8f9] motion-reduce:animate-none" />
-        <span className="size-2 animate-typing-bounce rounded-full bg-[#67e8f9] [animation-delay:150ms] motion-reduce:animate-none" />
-        <span className="size-2 animate-typing-bounce rounded-full bg-[#67e8f9] [animation-delay:300ms] motion-reduce:animate-none" />
-      </span>
-      <span
-        key={progress}
-        className="min-w-0 animate-progress-appear text-[15px] leading-[1.5] text-[#9db8cc] motion-reduce:animate-none"
-      >
-        {progress}
-      </span>
-    </div>
+    <span className="task-status" role="status">
+      {children}
+    </span>
   )
+}
+
+const markdownComponents: Components = {
+  table: ({ children }) => (
+    <div className="table-scroll" role="region" aria-label="Tabela da resposta" tabIndex={0}>
+      <table>{children}</table>
+    </div>
+  ),
 }
 
 function AssistantMessage({ message }: { message: ChatMessage }) {
   return (
-    <div className="w-full max-w-full px-1 py-0.5 text-[16px] leading-[1.7] text-[#dbe7f0]">
+    <div className="assistant-message">
+      <span className="sr-only">LicitAI</span>
       {message.content.trim() && (
         <div
-          className={`${markdownClasses}${message.error ? ' text-[#fda4af]' : ''}`}
+          className={`markdown${message.error ? ' text-[#fda4af]' : ''}`}
         >
-          <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img', 'a']} unwrapDisallowed>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            disallowedElements={['img', 'a']}
+            unwrapDisallowed
+            components={markdownComponents}
+          >
             {message.content}
           </ReactMarkdown>
         </div>
       )}
 
       {message.pending && message.progress && (
-        <ProgressIndicator
-          progress={message.progress}
-          stacked={message.content.trim().length > 0}
-        />
+        <div className={message.content.trim() ? 'mt-3' : undefined}>
+          <TaskStatus>{message.progress}</TaskStatus>
+        </div>
       )}
 
       {message.sources && message.sources.length > 0 && (
@@ -437,9 +427,10 @@ function App() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null)
   const [isLoadingChats, setIsLoadingChats] = useState(true)
   const [chatsError, setChatsError] = useState<string | null>(null)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(
-    () => typeof window === 'undefined' || window.innerWidth > 860,
-  )
+  const [query, setQuery] = useState<string | null>(null)
+  const isSearchOpen = query !== null
+  const [mobile, setMobile] = useState(() => window.innerWidth <= 860)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(!mobile)
   const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([])
   const [isAttachMenuOpen, setIsAttachMenuOpen] = useState(false)
   const [isDraggingOver, setIsDraggingOver] = useState(false)
@@ -447,27 +438,54 @@ function App() {
 
   const chatIdRef = useRef<string | null>(null)
   const loadSeqRef = useRef(0)
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const sidebarToggleRef = useRef<HTMLButtonElement>(null)
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null)
+  const searchToggleRef = useRef<HTMLButtonElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const threadRef = useRef<HTMLDivElement>(null)
+  const followReply = useRef(true)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const attachMenuRef = useRef<HTMLDivElement>(null)
+  const composerAreaRef = useRef<HTMLDivElement>(null)
   const uploadControllersRef = useRef(new Map<string, AbortController>())
   const dragCounterRef = useRef(0)
 
   const isComposerBlocked = isLoadingHistory || isStreaming
 
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+  // Respeita quem volta para ler o início de uma resposta longa.
+  useEffect(() => {
+    const thread = threadRef.current
+    if (thread && followReply.current) thread.scrollTop = thread.scrollHeight
+  }, [messages, isLoadingHistory])
+
+  useEffect(() => {
+    if (window.innerWidth > 860) textareaRef.current?.focus()
+    const mobile = window.matchMedia('(max-width: 860px)')
+    const syncSidebar = () => {
+      setQuery(null)
+      setMobile(mobile.matches)
+      setIsSidebarOpen(!mobile.matches)
+    }
+    mobile.addEventListener('change', syncSidebar)
+    return () => mobile.removeEventListener('change', syncSidebar)
   }, [])
 
   useEffect(() => {
-    scrollToBottom()
-  }, [messages, isLoadingHistory, scrollToBottom])
+    if (isSidebarOpen && window.innerWidth <= 860) sidebarCloseRef.current?.focus()
+  }, [isSidebarOpen])
 
-  useEffect(() => {
-    textareaRef.current?.focus()
-  }, [])
+  function closeSidebar() {
+    setQuery(null)
+    setIsSidebarOpen(false)
+    requestAnimationFrame(() => sidebarToggleRef.current?.focus())
+  }
+
+  function closeSearch() {
+    setQuery(null)
+    searchToggleRef.current?.focus()
+  }
 
   // Cancela uploads em andamento ao sair da tela.
   useEffect(
@@ -480,11 +498,28 @@ function App() {
     [],
   )
 
+  // No rodapé, reserve apenas o espaço que as ações realmente ocupam.
+  useLayoutEffect(() => {
+    const area = composerAreaRef.current
+    const menu = attachMenuRef.current?.querySelector<HTMLElement>('[role="menu"]')
+    if (!isAttachMenuOpen || !area || !menu || messages.length === 0) return
+
+    const reserveSpace = () => area.style.setProperty('--menu-height', `${menu.offsetHeight}px`)
+    reserveSpace()
+    const observer = new ResizeObserver(reserveSpace)
+    observer.observe(menu)
+    return () => {
+      observer.disconnect()
+      area.style.removeProperty('--menu-height')
+    }
+  }, [isAttachMenuOpen, messages.length])
+
   // Fecha o menu do botão + ao clicar fora ou apertar Escape. (Ele também
   // se fecha ao enviar a mensagem e ao trocar de conversa, que é quando o
   // compositor fica bloqueado.)
   useEffect(() => {
     if (!isAttachMenuOpen) return
+    attachMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus()
 
     const handlePointerDown = (event: PointerEvent) => {
       if (
@@ -495,7 +530,10 @@ function App() {
       }
     }
     const handleKeyDown = (event: { key: string }) => {
-      if (event.key === 'Escape') setIsAttachMenuOpen(false)
+      if (event.key === 'Escape') {
+        setIsAttachMenuOpen(false)
+        attachMenuRef.current?.querySelector('button')?.focus()
+      }
     }
 
     document.addEventListener('pointerdown', handlePointerDown)
@@ -539,6 +577,7 @@ function App() {
 
   const loadChatById = useCallback(
     async (chatId: string): Promise<boolean> => {
+      followReply.current = true
       const seq = ++loadSeqRef.current
 
       chatIdRef.current = chatId
@@ -643,7 +682,7 @@ function App() {
       Math.max(textarea.scrollHeight, minHeight),
       200,
     )}px`
-  }, [input])
+  }, [input, mobile, messages.length])
 
   const appendToAssistantMessage = useCallback(
     (assistantId: string, chunk: MessageStreamChunk) => {
@@ -895,6 +934,7 @@ function App() {
 
   const openFilePicker = () => {
     setIsAttachMenuOpen(false)
+    attachMenuRef.current?.querySelector('button')?.focus()
     fileInputRef.current?.click()
   }
 
@@ -971,6 +1011,7 @@ function App() {
         pending: true,
       }
 
+      followReply.current = true
       setMessages((current) => [...current, userMessage, assistantMessage])
       setInput('')
       setAttachNotice(null)
@@ -1004,6 +1045,17 @@ function App() {
           }),
         )
       } catch (error) {
+        if (abortControllerRef.current?.signal.aborted) {
+          setMessages((current) =>
+            current.map((message) =>
+              message.id === assistantMessage.id
+                ? { ...message, pending: false, content: message.content || 'Resposta interrompida.' }
+                : message,
+            ),
+          )
+          return
+        }
+
         if (
           error instanceof ApiError &&
           error.status === TITLE_GENERATION_FAILED_STATUS
@@ -1043,12 +1095,16 @@ function App() {
   )
 
   const closeSidebarOnMobile = useCallback(() => {
-    if (window.innerWidth <= 860) setIsSidebarOpen(false)
+    if (window.innerWidth <= 860) {
+      setQuery(null)
+      setIsSidebarOpen(false)
+    }
   }, [])
 
   const handleNewChat = useCallback(() => {
     if (isStreaming || isLoadingHistory) return
 
+    setQuery(null)
     closeSidebarOnMobile()
 
     // Já está numa conversa vazia (criada ou ainda não criada): reaproveita.
@@ -1118,13 +1174,18 @@ function App() {
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
       void handleSend(input)
     }
   }
 
   const activeChat = chats.find((chat) => chat.chatId === activeChatId)
+  const isEmpty = messages.length === 0
+  const search = (query ?? '').trim().toLocaleLowerCase('pt-BR')
+  const visibleChats = chats.filter((chat) =>
+    chatTitle(chat).toLocaleLowerCase('pt-BR').includes(search),
+  )
 
   const readyStagedFiles = stagedFiles.filter(
     (staged) => staged.status === 'ready',
@@ -1135,9 +1196,48 @@ function App() {
     !isStreaming &&
     !isLoadingHistory
 
+  const attachmentControl = (
+    <div ref={attachMenuRef} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setIsAttachMenuOpen(false)
+    }}>
+      <button
+        type="button"
+        className="attach"
+        onClick={() => setIsAttachMenuOpen((open) => !open)}
+        disabled={isComposerBlocked}
+        aria-haspopup="menu"
+        aria-expanded={isAttachMenuOpen}
+        aria-label="Anexar arquivos"
+        title="Anexar arquivos"
+      >
+        <PlusIcon
+          className={`transition-transform duration-200 ease-[ease] motion-reduce:transition-none ${isAttachMenuOpen ? 'rotate-45' : ''}`}
+        />
+      </button>
+      {isAttachMenuOpen && (
+        <div
+          className="attach-menu animate-attach-menu-in motion-reduce:animate-none"
+          role="menu"
+          aria-label="Ações de anexo"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            aria-description="PDF ou planilha (.xlsx) de até 20 MB"
+            title="PDF ou planilha (.xlsx) de até 20 MB"
+            onClick={openFilePicker}
+          >
+            <PaperclipIcon />
+            Adicionar arquivos
+          </button>
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div
-      className="relative flex h-dvh flex-row text-[#e6eef5] [background:radial-gradient(ellipse_85%_45%_at_68%_-8%,rgba(20,95,118,0.55),transparent_62%),radial-gradient(ellipse_55%_35%_at_15%_-6%,rgba(22,76,102,0.35),transparent_65%),linear-gradient(180deg,#0d2735_0%,#081a29_38%,#061422_100%)]"
+      className="workspace"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -1145,48 +1245,83 @@ function App() {
       onDragEnd={handleDragEnd}
     >
       <aside
-        className={`min-h-0 w-[280px] flex-none flex-col border-r border-[rgba(45,180,210,0.25)] bg-[linear-gradient(180deg,#0a1f31_0%,#061422_100%)] px-3 py-3.5 max-[860px]:fixed max-[860px]:inset-y-0 max-[860px]:left-0 max-[860px]:z-40 max-[860px]:w-[min(85vw,300px)] max-[860px]:shadow-[12px_0_32px_rgba(0,0,0,0.45)] max-[860px]:transition-transform max-[860px]:duration-200 max-[860px]:ease-[ease] ${
-          isSidebarOpen
-            ? 'flex max-[860px]:translate-x-0'
-            : 'hidden max-[860px]:flex max-[860px]:translate-x-[-105%]'
-        }`}
+        className="sidebar"
+        hidden={!isSidebarOpen}
         aria-label="Conversas"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+          if (isSearchOpen) {
+            event.preventDefault()
+            closeSearch()
+          } else if (mobile) closeSidebar()
+        }}
       >
-        <div className="flex items-center justify-between gap-2 px-1 pt-0.5 pb-3">
-          <span className="text-[17px] font-semibold tracking-[-0.01em] text-[#e8f2f8]">
-            Licitai
-          </span>
+        <div className="flex items-center justify-between px-1.5">
+          <Brand />
           <button
+            ref={searchToggleRef}
+            type="button"
+            className={`ml-auto ${iconButtonClasses}`}
+            aria-label="Buscar conversas"
+            title={isSearchOpen ? 'Fechar busca' : 'Buscar conversas'}
+            aria-expanded={isSearchOpen}
+            aria-controls={isSearchOpen ? 'history-search' : undefined}
+            onClick={() => isSearchOpen ? closeSearch() : setQuery('')}
+          >
+            <LineIcon path="M16.5 16.5 21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Z" />
+          </button>
+          <button
+            ref={sidebarCloseRef}
             type="button"
             className={iconButtonClasses}
-            onClick={() => setIsSidebarOpen(false)}
+            onClick={closeSidebar}
             aria-label="Fechar barra lateral"
+            title="Fechar barra lateral"
           >
             <PanelIcon />
           </button>
         </div>
 
-        <button
-          type="button"
-          className={`flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[15px] text-[#dbe7f0] cursor-pointer transition-[background-color] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.12)] disabled:opacity-[0.55] disabled:cursor-not-allowed ${focusRingClasses}`}
-          onClick={handleNewChat}
-          disabled={isStreaming || isLoadingHistory}
-        >
+        <button type="button" className="new-chat" onClick={handleNewChat} disabled={isComposerBlocked}>
           <NewChatIcon />
-          <span>Novo chat</span>
+          Novo chat
         </button>
 
-        <div className="mt-[18px] flex min-h-0 flex-1 flex-col">
-          <h2 className="m-0 px-3 pb-2 text-[12px] font-semibold text-[#8fa6ba]">
-            Recentes
+        {isSearchOpen && (
+          <div className="search" id="history-search" role="search">
+            <input
+              ref={searchInputRef}
+              autoFocus
+              type="search"
+              aria-label="Buscar conversas"
+              placeholder="Buscar conversas"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <button
+              type="button"
+              className={iconButtonClasses}
+              aria-label={query ? 'Limpar busca' : 'Fechar busca'}
+              title={query ? 'Limpar busca' : 'Fechar busca'}
+              onClick={() => {
+                if (!query) return closeSearch()
+                setQuery('')
+                searchInputRef.current?.focus()
+              }}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+        )}
+
+        <div className="mt-7 flex min-h-0 flex-1 flex-col">
+          <h2 className="px-3 pb-2 text-[0.8125rem] font-semibold text-[#8fa6ba]">
+            {search ? 'Resultados' : 'Recentes'}
           </h2>
-          <nav
-            className={`min-h-0 flex-1 overflow-y-auto ${scrollbarClasses}`}
-            aria-label="Conversas anteriores"
-          >
+          <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Conversas anteriores">
             {isLoadingChats && chats.length === 0 ? (
               <p className="m-0 px-3 py-2 text-[13px] leading-[1.5] text-[#8fa6ba]">
-                Carregando conversas…
+                <TaskStatus>Carregando conversas…</TaskStatus>
               </p>
             ) : chats.length === 0 ? (
               <>
@@ -1211,29 +1346,23 @@ function App() {
               </>
             ) : (
               <>
-                <ul className="m-0 list-none p-0">
-                  {chats.map((chat) => (
+                {visibleChats.length === 0 && (
+                  <p className="px-3 py-2 text-sm text-[#9db8cc]" role="status">
+                    Nenhuma conversa encontrada.
+                  </p>
+                )}
+                <ul>
+                  {visibleChats.map((chat) => (
                     <li key={chat.chatId}>
                       <button
                         type="button"
-                        className={`block w-full cursor-pointer rounded-lg border-0 px-3 py-[9px] text-left text-[14px] transition-[background-color] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.1)] disabled:cursor-not-allowed ${
-                          chat.chatId === activeChatId
-                            ? 'bg-[#123043] text-[#f0f7fc]'
-                            : 'bg-transparent text-[#c8d9e6]'
-                        } ${focusRingClasses}`}
+                        className="history-item"
                         onClick={() => void handleOpenChat(chat.chatId)}
-                        disabled={isStreaming || isLoadingHistory}
-                        aria-current={
-                          chat.chatId === activeChatId ? 'true' : undefined
-                        }
-                        aria-label={
-                          chatTitle(chat) ? undefined : 'Conversa sem título'
-                        }
-                        title={chatTitle(chat) || undefined}
+                        disabled={isComposerBlocked}
+                        aria-current={chat.chatId === activeChatId || undefined}
+                        title={chatTitle(chat)}
                       >
-                        <span className="block truncate">
-                          {chatTitle(chat)}
-                        </span>
+                        {chatTitle(chat)}
                       </button>
                     </li>
                   ))}
@@ -1249,104 +1378,113 @@ function App() {
         </div>
       </aside>
 
-      {isSidebarOpen && (
+      {mobile && isSidebarOpen && (
         <button
           type="button"
-          className="hidden max-[860px]:block max-[860px]:fixed max-[860px]:inset-0 max-[860px]:z-30 max-[860px]:border-0 max-[860px]:bg-[rgba(2,8,14,0.62)] max-[860px]:p-0 max-[860px]:cursor-pointer"
+          className="fixed inset-0 z-30 bg-[rgba(2,8,14,0.62)]"
           aria-label="Fechar barra lateral"
-          onClick={() => setIsSidebarOpen(false)}
+          tabIndex={-1}
+          onClick={closeSidebar}
         />
       )}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex flex-none items-center gap-2.5 border-b border-[rgba(45,180,200,0.25)] bg-[rgba(6,18,30,0.35)] px-4 py-2.5">
-          <button
-            type="button"
-            className={iconButtonClasses}
-            onClick={() => setIsSidebarOpen((open) => !open)}
-            aria-expanded={isSidebarOpen}
-            aria-label={
-              isSidebarOpen ? 'Fechar barra lateral' : 'Abrir barra lateral'
-            }
-          >
-            <MenuIcon />
-          </button>
-          <span className="min-w-0 truncate text-[15px] font-semibold text-[#e8f2f8]">
-            {activeChat && chatTitle(activeChat)
-              ? chatTitle(activeChat)
-              : 'Licitai'}
-          </span>
-        </header>
+      <main className={isEmpty ? 'chat welcome' : 'chat'} inert={mobile && isSidebarOpen}>
+        {(!isSidebarOpen || activeChat) && (
+          <header className="chat-header">
+            {!isSidebarOpen && (
+              <button
+                ref={sidebarToggleRef}
+                type="button"
+                className={iconButtonClasses}
+                onClick={() => setIsSidebarOpen(true)}
+                aria-expanded={false}
+                aria-label="Abrir barra lateral"
+              >
+                {mobile ? <MenuIcon /> : <PanelIcon />}
+              </button>
+            )}
+            {activeChat && (
+              <h1 className="truncate text-base font-semibold">{chatTitle(activeChat)}</h1>
+            )}
+            {!isSidebarOpen && (
+              <button
+                type="button"
+                className={`ml-auto ${iconButtonClasses}`}
+                onClick={handleNewChat}
+                disabled={isComposerBlocked}
+                aria-label="Novo chat"
+                title="Novo chat"
+              >
+                <NewChatIcon />
+              </button>
+            )}
+          </header>
+        )}
 
-        <main className="flex min-h-0 flex-1">
-          <div className={`flex-1 overflow-y-auto ${scrollbarClasses}`}>
-            <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col gap-7 px-6 pt-12 pb-9 max-[640px]:gap-[22px] max-[640px]:px-4 max-[640px]:pt-7 max-[640px]:pb-6">
-              {messages.length === 0 ? (
-                <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-                  <h1 className="m-0 text-[clamp(26px,4vw,38px)] font-semibold tracking-[-0.02em] text-[#e8f2f8]">
-                    Como posso ajudar?
-                  </h1>
-                  {isLoadingHistory && (
-                    <p className="mt-4 text-[14px] text-[#8fa6ba]">
-                      Carregando conversa…
-                    </p>
-                  )}
-                </div>
-              ) : (
-                messages.map((message) =>
-                  message.role === 'user' ? (
-                    <div key={message.id} className="flex w-full justify-end">
-                      <div className="max-w-[min(75%,640px)] rounded-[16px_16px_6px_16px] border border-[rgba(56,189,248,0.3)] bg-[#123043] px-4 py-3 text-[16px] leading-[1.55] whitespace-pre-wrap text-[#eaf5fb] [overflow-wrap:anywhere] max-[640px]:max-w-[88%]">
-                        {message.files && message.files.length > 0 && (
-                          <ul
-                            className={`mt-0 list-none p-0 [&>li+li]:mt-1.5 ${message.content ? 'mb-2' : 'mb-0'}`}
-                          >
-                            {message.files.map((file) => (
-                              <li
-                                key={file.id}
-                                className="flex items-center gap-2 rounded-lg border border-[rgba(103,232,249,0.22)] bg-[rgba(103,232,249,0.08)] px-2.5 py-1.5 text-[13px] leading-[1.4] text-[#a5f3fc]"
-                              >
-                                <FileIcon />
-                                <span className="[overflow-wrap:anywhere]">
-                                  {file.name}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        {message.content}
-                      </div>
+        {!isEmpty && (
+          <div
+            className="thread"
+            ref={threadRef}
+            onScroll={(event) => {
+              const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
+              followReply.current = scrollHeight - scrollTop - clientHeight < 48
+            }}
+          >
+            <div className="column messages">
+              {messages.map((message) =>
+                message.role === 'user' ? (
+                  <div key={message.id} className="flex w-full justify-end">
+                    <div className="user-message">
+                      {message.files && message.files.length > 0 && (
+                        <ul
+                          className={`mt-0 list-none p-0 [&>li+li]:mt-1.5 ${message.content ? 'mb-2' : 'mb-0'}`}
+                        >
+                          {message.files.map((file) => (
+                            <li
+                              key={file.id}
+                              className="flex items-center gap-2 rounded-lg border border-[rgba(103,232,249,0.22)] bg-[rgba(103,232,249,0.08)] px-2.5 py-1.5 text-[13px] leading-[1.4] text-[#a5f3fc]"
+                            >
+                              <FileIcon />
+                              <span className="[overflow-wrap:anywhere]">
+                                {file.name}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {message.content}
                     </div>
-                  ) : (
-                    <div
-                      key={message.id}
-                      className="flex w-full justify-start"
-                    >
-                      <AssistantMessage message={message} />
-                    </div>
-                  ),
-                )
+                  </div>
+                ) : (
+                  <div
+                    key={message.id}
+                    className="flex w-full justify-start"
+                  >
+                    <AssistantMessage message={message} />
+                  </div>
+                ),
               )}
-              <div ref={messagesEndRef} />
             </div>
           </div>
-        </main>
+        )}
 
-        <footer className="flex-none border-t border-[rgba(45,180,200,0.5)] bg-[rgba(6,18,30,0.72)] px-6 pt-[18px] pb-3.5 max-[640px]:px-3 max-[640px]:pt-3.5 max-[640px]:pb-2.5">
-          <div className="mx-auto w-full max-w-[880px]">
-            {notice && messages.length > 0 && (
-              <p
-                className="mx-0.5 mt-3 mb-0 text-[13px] leading-[1.5] text-[#fda4af] max-[640px]:text-[12px]"
-                role="status"
-              >
-                {notice}
-              </p>
+        <div ref={composerAreaRef} className="composer-area">
+          <div className="column">
+            {isEmpty && (
+              <div className="intro">
+                {isLoadingHistory ? (
+                  <TaskStatus>Carregando conversa…</TaskStatus>
+                ) : (
+                  <h1>Como posso ajudar?</h1>
+                )}
+              </div>
             )}
 
-            <form
-              className="flex items-center gap-2.5 max-[640px]:gap-1.5"
-              onSubmit={handleSubmit}
-            >
+            {notice && (
+              <p className="mb-3 text-sm text-[#fda4af]" role="status">{notice}</p>
+            )}
+
+            <form className="composer" onSubmit={handleSubmit}>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -1355,7 +1493,7 @@ function App() {
                 hidden
                 onChange={handleFileInputChange}
               />
-              <div className="min-w-0 flex-1 rounded-lg border border-[rgba(34,180,210,0.65)] bg-[#081826] p-3 transition-[border-color,box-shadow] duration-200 ease-[ease] focus-within:border-[rgba(103,232,249,0.9)] focus-within:shadow-[0_0_0_3px_rgba(34,211,238,0.14)] max-[640px]:px-3.5 max-[640px]:py-3">
+              <div className="composer-notices">
                 {attachNotice && (
                   <p
                     className="mt-0 mb-2.5 text-[13px] leading-[1.5] text-[#fda4af]"
@@ -1385,7 +1523,7 @@ function App() {
                       return (
                         <li
                           key={staged.localId}
-                          className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-[#123043] py-[7px] pr-2 pl-2.5 text-[13px] leading-[1.4] text-[#dbe7f0] [&_svg]:flex-none ${
+                          className={`flex max-w-[min(100%,320px)] items-center gap-2 rounded-[10px] border bg-[#123043] py-[7px] pr-2 pl-2.5 text-[13px] leading-[1.4] text-[#dbe7f0] [&_svg]:flex-none ${
                             isStagedError
                               ? 'border-[rgba(253,164,175,0.45)] [&_svg]:text-[#fda4af]'
                               : 'border-[rgba(56,189,248,0.28)] [&_svg]:text-[#67e8f9]'
@@ -1394,32 +1532,19 @@ function App() {
                             isStagedError ? staged.errorMessage : undefined
                           }
                         >
-                          {staged.status === 'uploading' ? (
-                            <span
-                              className="size-3.5 flex-none animate-staged-spin rounded-full border-2 border-[rgba(103,232,249,0.25)] border-t-[#67e8f9] motion-reduce:animate-none"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <FileIcon />
-                          )}
-                          <span className="max-w-[180px] truncate max-[640px]:max-w-[120px]">
-                            {staged.name}
-                          </span>
-                          <span
-                            className={`flex-none text-[12px] whitespace-nowrap ${
-                              isStagedError
-                                ? 'max-w-[220px] overflow-hidden text-ellipsis text-[#fda4af]'
-                                : 'text-[#8fa6ba]'
-                            }`}
-                          >
-                            {staged.status === 'uploading'
-                              ? 'Enviando…'
-                              : isStagedError
-                                ? (staged.errorMessage ?? 'Erro ao enviar')
-                                : staged.type === 'COST_SHEET'
-                                  ? `${formatFileSize(staged.file.size)} • Planilha de custos`
-                                  : `${formatFileSize(staged.file.size)}${staged.pageCount ? ` • ${staged.pageCount} ${staged.pageCount === 1 ? 'pág.' : 'págs.'}` : ''}`}
-                          </span>
+                          <FileIcon />
+                          <div className="min-w-0">
+                            <div className="truncate" title={staged.name}>{staged.name}</div>
+                            <div className={`text-xs [overflow-wrap:anywhere] ${isStagedError ? 'text-[#fda4af]' : 'text-[#9db8cc]'}`}>
+                              {staged.status === 'uploading'
+                                ? <TaskStatus>Enviando…</TaskStatus>
+                                : isStagedError
+                                  ? (staged.errorMessage ?? 'Erro ao enviar')
+                                  : staged.type === 'COST_SHEET'
+                                    ? `${formatFileSize(staged.file.size)} • Planilha de custos`
+                                    : `${formatFileSize(staged.file.size)}${staged.pageCount ? ` • ${staged.pageCount} ${staged.pageCount === 1 ? 'pág.' : 'págs.'}` : ''}`}
+                            </div>
+                          </div>
                           {isStagedError && (
                             <button
                               type="button"
@@ -1446,92 +1571,60 @@ function App() {
                   </ul>
                 )}
 
-                <div className="flex items-start gap-2">
-                  <div className="relative flex-none" ref={attachMenuRef}>
-                    <button
-                      type="button"
-                      className={`grid size-9 place-items-center rounded-full border border-[rgba(56,189,248,0.35)] bg-[rgba(56,189,248,0.06)] p-0 text-[#67e8f9] cursor-pointer transition-[background-color,color,opacity] duration-200 ease-[ease] enabled:hover:bg-[rgba(56,189,248,0.16)] enabled:hover:text-[#a5f3fc] disabled:opacity-40 disabled:cursor-not-allowed ${focusRingClasses}`}
-                      onClick={() => setIsAttachMenuOpen((open) => !open)}
-                      disabled={isComposerBlocked}
-                      aria-haspopup="menu"
-                      aria-expanded={isAttachMenuOpen}
-                      aria-label="Adicionar arquivos"
-                    >
-                      <PlusIcon
-                        className={`transition-transform duration-200 ease-[ease] motion-reduce:transition-none ${isAttachMenuOpen ? 'rotate-45' : ''}`}
-                      />
-                    </button>
-                    {isAttachMenuOpen && (
-                      <div
-                        className="absolute bottom-[calc(100%_+_10px)] left-0 z-40 min-w-[214px] animate-attach-menu-in rounded-xl border border-[rgba(45,180,210,0.35)] bg-[#0a1f31] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.5)] motion-reduce:animate-none"
-                        role="menu"
-                        aria-label="Ações de anexo"
-                      >
-                        <button
-                          type="button"
-                          className={`flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-[9px] text-left text-[14px] text-[#dbe7f0] cursor-pointer transition-[background-color] duration-200 ease-[ease] hover:bg-[rgba(56,189,248,0.12)] [&_svg]:flex-none [&_svg]:text-[#67e8f9] ${focusRingClasses}`}
-                          role="menuitem"
-                          onClick={openFilePicker}
-                        >
-                          <PaperclipIcon />
-                          <span className="flex flex-col gap-px">
-                            <span>Adicionar arquivos</span>
-                            <span className="text-[12px] text-[#8fa6ba]">
-                              PDF ou planilha (.xlsx) de até 20 MB
-                            </span>
-                          </span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <label htmlFor="chat-input" className="sr-only">
-                    Escreva sua mensagem
-                  </label>
-                  <textarea
-                    ref={textareaRef}
-                    id="chat-input"
-                    className="m-0 block max-h-[200px] min-h-9 w-full min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0.5 py-1.5 text-[16px] leading-[1.5] text-[#eaf5fb] outline-none placeholder:text-[#71869b] disabled:opacity-[0.6]"
-                    value={input}
-                    onChange={(event) => setInput(event.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Escreva sua mensagem..."
-                    maxLength={MAX_MESSAGE_CHARACTERS}
-                    rows={1}
-                    disabled={isLoadingHistory}
-                    autoComplete="off"
-                  />
-                </div>
               </div>
-
-              <button
-                type="submit"
-                className={`grid size-11 flex-none place-items-center rounded-lg border-0 bg-transparent p-0 text-[#22d3ee] cursor-pointer transition-[color,opacity,transform,translate] duration-200 ease-[ease] enabled:hover:translate-x-0.5 enabled:hover:text-[#67e8f9] disabled:opacity-30 disabled:cursor-not-allowed max-[640px]:size-10 ${focusRingClasses}`}
-                aria-label="Enviar mensagem"
-                disabled={!canSend}
-              >
-                <SendIcon />
-              </button>
+              {attachmentControl}
+              <label htmlFor="chat-input" className="sr-only">
+                Escreva sua mensagem
+              </label>
+              <textarea
+                ref={textareaRef}
+                id="chat-input"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={mobile
+                  ? 'Faça uma pergunta…'
+                  : isEmpty
+                    ? 'Pergunte sobre uma licitação ou anexe um edital…'
+                    : 'Escreva sua mensagem…'}
+                maxLength={MAX_MESSAGE_CHARACTERS}
+                rows={1}
+                disabled={isLoadingHistory}
+                autoComplete="off"
+              />
+              {isStreaming ? (
+                <button type="button" className="send" aria-label="Interromper resposta"
+                  onClick={() => abortControllerRef.current?.abort()}>
+                  <span className="size-3.5 rounded-xs bg-current" />
+                </button>
+              ) : (
+                <button type="submit" className="send" aria-label="Enviar mensagem" disabled={!canSend}>
+                  <LineIcon path="M12 20V4m-7 7 7-7 7 7" />
+                </button>
+              )}
             </form>
 
-            <p className="mx-0.5 mt-3 mb-0 text-[13px] leading-[1.5] text-[#93a9bd] max-[640px]:text-[12px]">
-              <span className="mr-1.5" aria-hidden="true">
-                •
-              </span>{' '}
-              O chatbot pode cometer erros. Verifique informações importantes.
-            </p>
-
-            {notice && messages.length === 0 && (
-              <p
-                className="mx-0.5 mt-3 mb-0 text-[13px] leading-[1.5] text-[#fda4af] max-[640px]:text-[12px]"
-                role="status"
-              >
-                {notice}
-              </p>
+            {isEmpty && (
+              <div className={`suggestions ${input.trim() || isLoadingHistory ? 'invisible' : ''}`}>
+                {suggestions.map(({ label, prompt, icon }) => (
+                  <button
+                    type="button"
+                    key={label}
+                    onClick={() => {
+                      setInput(prompt)
+                      textareaRef.current?.focus()
+                    }}
+                  >
+                    <LineIcon path={icon} />
+                    {label}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-        </footer>
-      </div>
+        </div>
+        <footer>O chatbot pode cometer erros. Verifique informações importantes.</footer>
+      </main>
 
       {isDraggingOver && (
         <div
